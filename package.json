@@ -1,0 +1,21 @@
+{
+  "name": "lockstep-skills",
+  "version": "0.1.0",
+  "description": "Keeps your agent's skills in step with the repos they came from.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "lockstep": "src/cli.mjs"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": "github:bhnsadhu/lockstep",
+  "homepage": "https://lockstep.bhanusadhu.com",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
