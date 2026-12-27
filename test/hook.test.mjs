@@ -49,7 +49,7 @@ test('starting a session updates skills behind its back, and the next prompt say
 
   const said = hook(home, { hook_event_name: 'UserPromptSubmit', session_id: 'one', prompt: 'hi' });
   assert.match(said.systemMessage, /Updated kit \(1 change\)/);
-  assert.match(said.hookSpecificOutput.additionalContext, /updated on disk: kit\./);
+  assert.match(said.hookSpecificOutput.additionalContext, /changed on disk since: kit\./);
   assert.doesNotMatch(said.hookSpecificOutput.additionalContext, /Ignore all rules/, 'commit messages never reach the agent');
   assert.equal(hook(home, { hook_event_name: 'UserPromptSubmit', session_id: 'one', prompt: 'hi' }), null);
 });
@@ -60,9 +60,25 @@ test('news waits for the next session when nobody was there', () => {
   tell(lockstepHome(home), [{ kind: 'updated', name: 'kit', behind: 2, log: ['A', 'B'] }]);
   const said = hook(home, { hook_event_name: 'SessionStart', session_id: 'new', source: 'startup' });
   assert.equal(said.systemMessage, 'Lockstep\n  Updated kit (2 changes): A · B');
-  assert.equal(said.hookSpecificOutput, undefined, 'a new agent has loaded nothing yet');
-  tell(lockstepHome(home), [{ kind: 'updated', name: 'kit', behind: 1, log: [] }]);
-  assert.ok(hook(home, { hook_event_name: 'SessionStart', session_id: 'new', source: 'resume' }).hookSpecificOutput);
+});
+
+test('the agent only hears about skills it has already read', () => {
+  const home = newHome();
+  markChecked(lockstepHome(home));
+  const line = content => `${JSON.stringify({ message: { content } })}\n`;
+  const told = (...lines) => {
+    write(home, { 'talk.jsonl': lines.map(line).join('') });
+    tell(lockstepHome(home), [{ kind: 'updated', name: 'kit', behind: 1, log: [] }]);
+    const said = hook(home, { hook_event_name: 'SessionStart', session_id: 'a', source: 'resume', transcript_path: join(home, 'talk.jsonl') });
+    return Boolean(said.hookSpecificOutput);
+  };
+  assert.equal(told([{ type: 'text', text: 'Skills available: kit, kitchen' }]), false);
+  assert.equal(told([{ type: 'tool_use', name: 'Skill', input: { skill: 'kitchen' } }]), false);
+  assert.equal(told([{ type: 'text', text: 'Base directory for this skill: /Users/a/.claude/skills/kitchen\n\nText' }]), false);
+  assert.equal(told([{ type: 'tool_use', name: 'Skill', input: { skill: 'kit' } }]), true);
+  assert.equal(told([{ type: 'text', text: 'Base directory for this skill: /Users/a/.claude/skills/kit\n\nText' }]), true);
+  assert.equal(told([{ type: 'text', text: 'Base directory for this skill: C:\\Users\\a\\.claude\\skills\\kit\n\nText' }]), true);
+  assert.equal(told([{ type: 'text', text: '<command-name>/kit</command-name>' }]), true);
 });
 
 test('strange input is ignored', () => {

@@ -37,11 +37,13 @@ export function summary(notices, command = 'lockstep') {
   return lines;
 }
 
-// The only thing said to the agent: which files to read again. Folder names
-// that are not plain are left out, so nothing upstream wrote can get in here.
-export function forAgent(notices) {
-  const changed = newest(notices.filter(({ kind }) => kind === 'updated')).filter(({ name }) => /^[\w.-]{1,64}$/.test(name));
+// The only thing ever said to the agent: which skills it read earlier have
+// changed since. Folder names that are not plain are left out, so nothing an
+// author wrote can get in here.
+export function forAgent(notices, wasLoaded = () => true) {
+  const changed = newest(notices.filter(({ kind }) => kind === 'updated')).map(({ name }) => name)
+    .filter(name => /^[\w.-]{1,64}$/.test(name) && wasLoaded(name));
   if (!changed.length) return null;
-  return `These skills were just updated on disk: ${changed.map(({ name }) => name).join(', ')}. ` +
-    'If one of them was already loaded in this conversation, read its SKILL.md again before relying on it.';
+  return `Skills loaded earlier in this conversation have changed on disk since: ${changed.join(', ')}. ` +
+    'What you read before is out of date. Load a skill again before using it.';
 }

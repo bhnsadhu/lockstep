@@ -22,8 +22,24 @@ function command(home) {
   }
 }
 
+// Whether this conversation has read a skill, going by its transcript. When
+// that cannot be told, assume it has.
+function reader(transcript, tool) {
+  let text = null;
+  return name => {
+    if (tool !== 'claude') return true;
+    try {
+      text ??= readFileSync(transcript, 'utf8');
+    } catch {
+      return true;
+    }
+    const plain = name.replace(/[.]/g, '\\$&');
+    return new RegExp(`"skill":\\s*"${plain}"|<command-name>/${plain}<|[\\\\/]skills[\\\\/]+${plain}(\\\\n|[\\\\/]+SKILL\\.md)`).test(text);
+  };
+}
+
 function main() {
-  const { hook_event_name: event, session_id: session, source } = JSON.parse(readFileSync(0, 'utf8'));
+  const { hook_event_name: event, session_id: session, source, transcript_path: transcript } = JSON.parse(readFileSync(0, 'utf8'));
   const starting = event === 'SessionStart';
   if (!starting && event !== 'UserPromptSubmit') return;
   if (starting && source === 'compact') return;
@@ -41,8 +57,7 @@ function main() {
   const lines = summary(news, command(home));
   if (!lines.length) return;
   const output = { systemMessage: ['Lockstep', ...lines].join('\n  ') };
-  // A new session has loaded nothing yet, so its agent has nothing to reread.
-  const note = starting && source !== 'resume' && source !== 'fork' ? null : forAgent(news);
+  const note = forAgent(news, reader(transcript, process.argv[2]));
   if (note) output.hookSpecificOutput = { hookEventName: event, additionalContext: note };
   process.stdout.write(JSON.stringify(output));
 }
