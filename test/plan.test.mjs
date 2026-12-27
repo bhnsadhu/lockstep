@@ -107,10 +107,10 @@ test('Windows line endings stay Windows line endings', async () => {
 
 test('the record `gh skill` keeps in a skill is carried over', async () => {
   const text = (body, extra = '') => `---\nname: s\ndescription: ${body}\n${extra}---\n\n${body}\n`;
-  const record = 'metadata:\n  github-path: s\n  github-ref: refs/heads/main\n  github-repo: https://github.com/a/b\n  github-tree-sha: 0000\n';
+  const record = 'metadata:\n  github-path: s\n  github-ref: refs/heads/main\n  github-repo: https://github.com/a/b\n  github-repo-id: "77"\n  github-tree-sha: 0000\n';
   const plain = await scene({ before: { 'SKILL.md': text('One') }, after: { 'SKILL.md': text('Two') }, mine: { 'SKILL.md': text('One', record) } });
   plain.apply();
-  assert.match(plain.read('SKILL.md'), /description: Two\nmetadata:\n( {2}github-[\w-]+: .+\n){4}---\n/);
+  assert.match(plain.read('SKILL.md'), /description: Two\nmetadata:\n( {2}github-[\w-]+: .+\n){5}---\n/);
   assert.match(plain.read('SKILL.md'), /github-repo: "https:\/\/github.com\/a\/b"/);
   assert.match(plain.read('SKILL.md'), new RegExp(`github-tree-sha: "${plain.tree}"`));
   assert.match(plain.read('SKILL.md'), /\n---\n\nTwo\n$/);

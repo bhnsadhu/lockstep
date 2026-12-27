@@ -66,6 +66,14 @@ export function saveState(dir, state) {
   writeAtomic(join(dir, 'state.json'), JSON.stringify(state, null, 1) + '\n');
 }
 
+// Trust changes what an update may do, so skills from that repo are looked at
+// afresh instead of repeating the last answer.
+export function setTrust(state, url, trusted) {
+  state.trusted = state.trusted.filter(item => item !== url);
+  if (trusted) state.trusted.push(url);
+  for (const record of Object.values(state.copies)) if (record.source?.url === url) record.seen = undefined;
+}
+
 function alive(pid) {
   try {
     process.kill(pid, 0);

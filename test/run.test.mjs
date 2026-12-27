@@ -9,7 +9,7 @@ import { inBackground } from '../src/background.mjs';
 import { unheard } from '../src/notices.mjs';
 import { lockstepHome } from '../src/paths.mjs';
 import { check } from '../src/run.mjs';
-import { loadState, saveState, withLock } from '../src/state.mjs';
+import { loadState, saveState, setTrust, withLock } from '../src/state.mjs';
 
 const read = (dir, path = 'SKILL.md') => readFileSync(join(dir, path), 'utf8');
 const run = (home, options) => check({ user: home, home: lockstepHome(home), ...options });
@@ -25,7 +25,7 @@ function installed(name, files = {}) {
   const home = newHome();
   const all = { 'SKILL.md': skillMd('kit', 'One'), ...files };
   const repo = upstream(name, Object.fromEntries(Object.entries(all).map(([path, text]) => [`skills/kit/${path}`, text])));
-  skillsLock(home, { kit: { repo, folder: 'skills/kit' } });
+  skillsLock(home, { kit: { repo, folder: 'skills/kit', commit: repo.git('rev-parse', 'HEAD') } });
   return { home, repo, dir: install(home, 'kit', all) };
 }
 
@@ -44,7 +44,8 @@ test('looking changes nothing, updating does, and the second look is quiet', asy
   assert.equal(updated.status, 'updated');
   assert.deepEqual(updated.log.map(({ title }) => title), ['Say it better']);
   assert.equal(read(dir), skillMd('kit', 'Two'));
-  assert.equal(JSON.parse(lock()).skills.kit.skillFolderHash, repo.tree('skills/kit'), 'other installers see the new version');
+  const { skillFolderHash, commit } = JSON.parse(lock()).skills.kit;
+  assert.deepEqual([skillFolderHash, commit], [repo.tree('skills/kit'), repo.git('rev-parse', 'HEAD')], 'other installers see the new version');
   assert.equal((await only(home, { apply: true })).status, 'current');
   assert.equal(history(lockstepHome(home)).length, 1);
 });
@@ -70,10 +71,7 @@ test('a trusted repo may change code, but not hide characters', async () => {
   const { home, repo } = installed('run/trust', { 'run.py': 'print(1)' });
   repo.commit({ 'skills/kit/run.py': 'print(2)' });
   assert.equal((await only(home, { apply: true })).status, 'held');
-  change(home, state => {
-    state.trusted.push(repo.url);
-    for (const record of Object.values(state.copies)) delete record.seen;
-  });
+  change(home, state => setTrust(state, repo.url, true));
   assert.equal((await only(home, { apply: true })).status, 'updated');
   repo.commit({ 'skills/kit/SKILL.md': skillMd('kit', 'Hello\u200b there') });
   const held = await only(home, { apply: true });

@@ -25,7 +25,7 @@ export function frontmatter(text) {
 // `gh skill install` writes where a skill came from into its frontmatter.
 export function ghMetadata(skillMd) {
   const found = {};
-  for (const [, key, raw] of frontmatter(skillMd).matchAll(/^\s+github-(repo|ref|path|tree-sha|pinned):[ \t]*(.+?)[ \t]*$/gm)) {
+  for (const [, key, raw] of frontmatter(skillMd).matchAll(/^\s+github-([\w-]+):[ \t]*(.+?)[ \t]*$/gm)) {
     found[key] = raw.replace(/^(['"])(.*)\1$/, '$2');
   }
   return found.repo ? found : null;

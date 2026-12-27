@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { git, repoLabel } from './git.mjs';
 import { check } from './run.mjs';
-import { loadState, saveState } from './state.mjs';
+import { loadState, saveState, setTrust } from './state.mjs';
 import { ago, bold, cyan, dim, green, red, say, table, yellow } from './screen.mjs';
 import { clean, plural, short } from './text.mjs';
 
@@ -75,57 +75,77 @@ async function show(result, files) {
   say();
 }
 
-// Walks through everything that waits. Only a person at a keyboard gets here.
-export async function reviewAll({ user, home, waiting }) {
-  const input = createInterface({ input: process.stdin, output: process.stdout });
-  const totals = { applied: 0, skipped: 0 };
-  try {
-    for (const result of waiting) {
-      const { patch, files } = await diffOf(result);
-      await show(result, files);
-      const repo = repoLabel(result.source.url);
-      const choices = result.conflicts?.length
-        ? { d: 'diff', m: 'keep my lines, take the rest', t: 'take the author\'s lines, keep my other edits', s: 'skip this version', l: 'later' }
-        : { d: 'diff', a: 'apply', t: `apply, and stop asking about ${repo}`, s: 'skip this version', l: 'later' };
-      say(Object.entries(choices).map(([key, label]) => `  ${bold(key)}  ${label}`).join('\n'));
-      for (;;) {
-        const answer = (await input.question('\n  > ')).trim().toLowerCase()[0] ?? '';
-        if (!(answer in choices)) continue;
-        if (answer === 'd') {
-          page(patch ? colored(patch) : dim('  Every changed file is one you both edited. Choose a side to see the result in lockstep log.'));
-          continue;
-        }
-        if (answer === 'l') break;
-        const { dir } = result.copy;
-        const state = loadState(home);
-        if (answer === 's') {
-          state.copies[dir].skip = result.tree;
-          state.copies[dir].status = 'skipped';
-          saveState(home, state);
-          totals.skipped += 1;
-          say(dim('  Skipped. The next version will ask again.'));
-          break;
-        }
-        const conflict = Boolean(result.conflicts?.length);
-        if (!conflict && answer === 't') {
-          state.trusted = [...new Set([...state.trusted, result.source.url])];
-          saveState(home, state);
-        }
-        const side = conflict ? new Map([[dir, answer === 'm' ? 'ours' : 'theirs']]) : new Map();
-        const [after] = await check({ user, home, apply: true, only: new Set([dir]), approved: new Map([[dir, result.tree]]), side });
-        if (after?.status === 'updated') {
-          totals.applied += 1;
-          say(green(`  Updated ${after.name}. Changed your mind? lockstep undo ${after.name}`));
-        } else if (after?.status === 'error') {
-          say(red(`  ${after.error}`));
-        } else {
-          say(yellow('  A newer version arrived while you were reading. Run the review again to see it.'));
-        }
-        break;
-      }
-    }
-  } finally {
-    input.close();
+// The same update can wait in several tools. It is read and decided once.
+function together(waiting) {
+  const groups = new Map();
+  for (const result of waiting) {
+    const { name, source, tree, status, conflicts, reasons } = result;
+    const key = JSON.stringify([name, source.url, tree, status, conflicts, reasons]);
+    groups.set(key, [...(groups.get(key) ?? []), result]);
   }
+  return [...groups.values()];
+}
+
+// Walks through everything that waits. Only a person at a keyboard gets here.
+export async function reviewAll({ user, home, waiting, from = process.stdin, to = process.stdout }) {
+  const input = createInterface({ input: from, output: to });
+  const closed = new AbortController();
+  input.once('close', () => closed.abort());
+  // Ctrl+C and Ctrl+D leave everything that is still waiting for later.
+  const ask = () => input.question('\n  > ', { signal: closed.signal }).then(text => text.trim().toLowerCase()[0] ?? '', () => null);
+  const groups = together(waiting);
+  const totals = { applied: 0, skipped: 0, later: groups.length };
+  const settle = kind => { totals[kind] += 1; totals.later -= 1; };
+  const updated = new Set();
+  const isUpdated = group => group.every(({ copy }) => updated.has(copy.dir));
+  for (const group of groups) {
+    if (isUpdated(group)) continue;
+    const [result] = group;
+    const { patch, files } = await diffOf(result);
+    await show(result, files);
+    const repo = repoLabel(result.source.url);
+    const conflict = Boolean(result.conflicts?.length);
+    const choices = conflict
+      ? { d: 'diff', m: 'keep my lines, take the rest', t: 'take the author\'s lines, keep my other edits', s: 'skip this version', l: 'later' }
+      : { d: 'diff', a: 'apply', t: `apply, and stop asking about ${repo}`, s: 'skip this version', l: 'later' };
+    say(Object.entries(choices).map(([key, label]) => `  ${bold(key)}  ${label}`).join('\n'));
+    let answer = await ask();
+    while (answer !== null && (answer === 'd' || !(answer in choices))) {
+      if (answer === 'd') page(patch ? colored(patch) : dim('  Every changed file is one you changed too, so there is nothing to show until you pick a side.'));
+      answer = await ask();
+    }
+    if (answer === null) break;
+    if (answer === 'l') continue;
+
+    const dirs = group.map(({ copy }) => copy.dir);
+    const state = loadState(home);
+    if (answer === 's') {
+      for (const dir of dirs) Object.assign(state.copies[dir], { skip: result.tree, status: 'skipped' });
+      saveState(home, state);
+      settle('skipped');
+      say(dim('  Skipped. The next version will ask again.'));
+      continue;
+    }
+    const only = new Set(dirs);
+    if (!conflict && answer === 't') {
+      const { url } = result.source;
+      setTrust(state, url, true);
+      saveState(home, state);
+      // Trusting the repo settles its other updates on the list as well.
+      for (const { source, copy } of groups.flat()) if (source.url === url) only.add(copy.dir);
+    }
+    const done = await check({
+      user, home, apply: true, only, approved: new Map(dirs.map(dir => [dir, result.tree])),
+      side: new Map(conflict ? dirs.map(dir => [dir, answer === 'm' ? 'ours' : 'theirs']) : []),
+    });
+    for (const { copy, status } of done) if (status === 'updated' || status === 'current') updated.add(copy.dir);
+    const finished = groups.filter(other => other.some(({ copy }) => only.has(copy.dir)) && isUpdated(other));
+    finished.forEach(() => settle('applied'));
+    for (const name of new Set(finished.map(([{ name }]) => name))) say(green(`  Updated ${name}. Changed your mind? lockstep undo ${name}`));
+    const failed = done.find(({ copy, status }) => status === 'error' && dirs.includes(copy.dir));
+    if (failed) say(red(`  ${failed.error}`));
+    else if (!isUpdated(group)) say(yellow('  A newer version arrived while you were reading. Run the review again to see it.'));
+  }
+  input.close();
   return totals;
 }

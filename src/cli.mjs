@@ -9,7 +9,7 @@ import { NPX, commandName, hookedTools, turnOff, turnOn } from './install.mjs';
 import { lockstepHome } from './paths.mjs';
 import { check } from './run.mjs';
 import { ago, bold, dim, green, overview, progress, red, say, table, updates, waitingTable, waits, yellow } from './screen.mjs';
-import { loadState, markChecked, saveState, withLock } from './state.mjs';
+import { loadState, markChecked, saveState, setTrust, withLock } from './state.mjs';
 import { names, plural, short } from './text.mjs';
 
 const user = homedir();
@@ -131,8 +131,8 @@ async function review() {
     return;
   }
   const { reviewAll } = await import('./review.mjs');
-  const { applied, skipped } = await exclusively(() => reviewAll({ user, home, waiting }));
-  say(dim(`\n  ${applied} applied, ${skipped} skipped, ${waiting.length - applied - skipped} left for later.\n`));
+  const { applied, skipped, later } = await exclusively(() => reviewAll({ user, home, waiting }));
+  say(dim(`\n  ${applied} applied, ${skipped} skipped, ${later} left for later.\n`));
 }
 
 function log(name) {
@@ -191,9 +191,7 @@ async function trust(value, trusted) {
   if (trusted && !atKeyboard) throw new Problem('Trusting a repo lets its code update without asking, so a person has to do it. Run this in a terminal.');
   await exclusively(() => {
     const state = loadState(home);
-    state.trusted = state.trusted.filter(item => item !== url);
-    if (trusted) state.trusted.push(url);
-    for (const record of Object.values(state.copies)) if (record.source?.url === url) record.seen = undefined;
+    setTrust(state, url, trusted);
     saveState(home, state);
   });
   say(trusted

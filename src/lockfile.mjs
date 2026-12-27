@@ -37,7 +37,7 @@ async function guarded(path, work) {
 // Tells `npx skills` and `gh skill` which version is installed now, so they
 // do not offer an update that already happened. Only the entry that describes
 // this skill is touched, and only in the format they both use today.
-export async function recordInstalled(home, copy, { url, folder, tree }) {
+export async function recordInstalled(home, copy, { url, folder, tree, commit }) {
   let path;
   try {
     path = realpathSync(skillsLockPath(home));
@@ -55,6 +55,7 @@ export async function recordInstalled(home, copy, { url, folder, tree }) {
     const entry = lock.version === 3 && Object.hasOwn(lock.skills ?? {}, copy.name) ? lock.skills[copy.name] : null;
     if (!entry || (repoUrl(entry.sourceUrl) ?? repoUrl(entry.source)) !== url || entry.skillFolderHash === tree) return;
     entry.skillFolderHash = tree;
+    if (entry.commit) entry.commit = commit;
     entry.updatedAt = new Date().toISOString();
     if (typeof entry.skillPath === 'string') entry.skillPath = folder ? `${folder}/SKILL.md` : 'SKILL.md';
     writeAtomic(path, JSON.stringify(sorted(lock), null, 2) + '\n', lstatSync(path).mode & 0o777);

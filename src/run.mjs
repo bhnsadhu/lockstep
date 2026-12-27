@@ -154,7 +154,7 @@ async function follow(ctx, copy) {
   const details = { behind, tree, tip: tip.commit, from: base.commit, kept: sketch.kept,
     log: found.changes.slice(0, found.behind ?? 0).map(({ commit, time, title }) => ({ commit, time, title })) };
   const upToDate = async () => {
-    if (ctx.apply) await recordInstalled(ctx.user, copy, { url, folder, tree });
+    if (ctx.apply) await recordInstalled(ctx.user, copy, { url, folder, tree, commit: tip.commit });
     return { ...details, ...remember({ ...arrived, status: 'current', behind: 0 }) };
   };
   const nothingIn = (...lists) => lists.every(list => !list.length) && !(clone && base.commit !== tip.commit);
@@ -185,7 +185,7 @@ async function follow(ctx, copy) {
   const entry = clone
     ? await fastForward({ ...step, from: base.commit, to: tip.commit, name: tip.name })
     : applyPlan({ ...step, plan, local });
-  await recordInstalled(ctx.user, copy, { url, folder, tree });
+  await recordInstalled(ctx.user, copy, { url, folder, tree, commit: tip.commit });
   const result = remember({ ...arrived, status: 'current', behind: 0, skip: undefined, print: fingerprintOf(readSkill(copy.dir)) });
   saveState(ctx.home, ctx.state);
   return { ...details, ...result, behind, status: 'updated', entry: entry.id };
