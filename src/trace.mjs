@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { git, remoteTip, repoLabel, repoUrl } from './git.mjs';
+import { git, remoteRefs, remoteTip, repoLabel, repoUrl } from './git.mjs';
 import { skillsLockPath } from './paths.mjs';
 import { fingerprint, isClone, matches } from './skills.mjs';
 
@@ -47,7 +47,7 @@ function fromLock(copy, home) {
     ref: typeof entry.ref === 'string' && entry.ref ? entry.ref : null,
     folder: typeof entry.skillPath === 'string' ? folderOf(entry.skillPath) : undefined,
     tree: SHA.test(entry.skillFolderHash) ? entry.skillFolderHash : null,
-    pinned: Boolean(entry.pinnedRef),
+    pinned: Boolean(entry.pinnedRef) || /^[0-9a-f]{7,40}$/.test(entry.ref),
     how: 'the skills lock file',
   };
 }
@@ -115,44 +115,81 @@ export function clues(copy, local) {
     .map(([url]) => ({ url, ref: null, how: 'a link in its own files' }));
 }
 
+// How well a list of files explains what is on disk.
+function compare(files, local) {
+  const kind = (path, sha) => (!local.has(path) ? 'missing' : matches(local.get(path), sha) ? 'same' : 'changed');
+  const count = { same: 0, changed: 0, missing: 0 };
+  for (const [path, sha] of files) count[kind(path, sha)] += 1;
+  const total = () => {
+    const extra = local.size - count.same - count.changed;
+    return {
+      ...count, extra,
+      score: count.same * 3 + count.changed - count.missing - extra,
+      exact: count.changed + count.missing + extra === 0,
+    };
+  };
+  return { total, move: (path, before, after) => {
+    if (before) count[kind(path, before)] -= 1;
+    if (after) count[kind(path, after)] += 1;
+  } };
+}
+
+const shas = files => new Map([...files].map(([path, { sha }]) => [path, sha]));
+
 // Walks a folder's history from newest to oldest and keeps the version closest
 // to what is on disk. Undoing one commit at a time means a single `git log`
 // answers it, however long the history is.
-export async function closestVersion(repo, commit, folder, copy, local) {
+//
+// `known` is the version on record. When Lockstep wrote that record itself
+// (`sure`), nothing older is considered: a copy that looks older than what was
+// put there was changed back on purpose, and that is an edit like any other.
+export async function closestVersion(repo, commit, folder, copy, local, { known, sure } = {}) {
   const tree = await repo.treeAt(commit, folder);
   const changes = await repo.changes(commit, folder);
-  const files = new Map([...(tree ? await repo.files(tree) : [])].map(([path, { sha }]) => [path, sha]));
-  const count = { same: 0, changed: 0, missing: 0 };
-  const kind = (path, sha) => (!sha ? null : !local.has(path) ? 'missing' : matches(local.get(path), sha) ? 'same' : 'changed');
-  for (const [path, sha] of files) count[kind(path, sha)] += 1;
+  const files = tree ? shas(await repo.files(tree)) : new Map();
+  const fit = compare(files, local);
+  const recorded = known && changes.length ? (await repo.treesAt(changes.map(change => change.commit), folder)).indexOf(known) : -1;
+  const oldest = sure && recorded >= 0 ? recorded : changes.length;
 
   let best = [];
   for (let behind = 0; ; behind += 1) {
-    const extra = local.size - count.same - count.changed;
-    const score = count.same * 3 + count.changed - count.missing - extra;
-    if (files.size && score >= (best[0]?.score ?? -Infinity)) {
-      if (score > best[0]?.score) best = [];
-      best.push({
-        score, behind, ...count, extra,
-        files: new Map(files),
-        commit: changes[behind]?.commit ?? commit,
-        exact: count.changed + count.missing + extra === 0,
-      });
-      if (best[0].exact) break;
+    const now = fit.total();
+    if (files.size && now.score >= (best[0]?.score ?? -Infinity)) {
+      if (now.score > best[0]?.score) best = [];
+      best.push({ ...now, behind, files: new Map(files), commit: changes[behind]?.commit ?? commit });
+      if (now.exact) break;
     }
-    if (behind >= changes.length) break;
-    for (const { path, before, after } of changes[behind].files) {
-      const was = kind(path, after);
-      const now = kind(path, before);
-      if (was) count[was] -= 1;
-      if (now) count[now] += 1;
+    if (behind >= oldest) break;
+    // Going back in time, so `after` is what we have and `before` what we want.
+    for (const { path, before, after } of changes[behind]?.files ?? []) {
+      fit.move(path, after, before);
       if (before) files.set(path, before);
       else files.delete(path);
     }
   }
-  if (!best.length) return null;
-  const version = best.length > 1 ? await leastEdited(repo, copy, best.slice(0, 60)) : best[0];
-  return { ...version, changes, present: Boolean(tree) };
+
+  const found = version => ({ ...version, changes, present: Boolean(tree) });
+  if (known && recorded < 0 && !best[0]?.exact) {
+    const lost = await onRecord(repo, known, local);
+    if (lost && lost.score >= (best[0]?.score ?? -Infinity)) return found(lost);
+  }
+  if (best.length < 2) return best.length ? found(best[0]) : null;
+  const onFile = best.find(({ behind }) => behind === recorded);
+  if (sure && onFile) return found(onFile);
+  // The recorded version goes first, so it wins when edits are equal.
+  return found(await leastEdited(repo, copy, [...new Set([onFile, ...best])].filter(Boolean).slice(0, 60)));
+}
+
+// The recorded version can be missing from the history, because the author
+// rewrote it or because only the newest commit was small enough to download.
+// The server still has that folder under its hash.
+async function onRecord(repo, tree, local) {
+  try {
+    const files = shas(await repo.files(tree));
+    return files.size ? { ...compare(files, local).total(), files, behind: null, commit: null } : null;
+  } catch {
+    return null;
+  }
 }
 
 const lines = bytes => bytes.toString().split(/\r?\n/);
@@ -233,7 +270,8 @@ async function foldersFor(repo, commit, copy, local, hint) {
 export async function locate(repo, commit, copy, local, source) {
   let best = null;
   const consider = async folder => {
-    const version = await closestVersion(repo, commit, folder, copy, local);
+    const record = folder === source.folder ? { known: source.tree, sure: source.sure } : {};
+    const version = await closestVersion(repo, commit, folder, copy, local, record);
     if (!version) return;
     const candidate = { ...version, folder };
     const better = !best || candidate.score > best.score ||
@@ -271,16 +309,35 @@ export async function sourceTip(source) {
 }
 
 async function newestRelease(url) {
-  const { text } = await git(['ls-remote', '--tags', '--', url], { timeout: 20_000 });
-  const tags = new Map();
-  for (const line of text.split('\n')) {
-    const [, commit, name, peeled] = /^([0-9a-f]+)\trefs\/tags\/(v?\d+\.\d+(?:\.\d+)?)(\^\{\})?$/.exec(line) ?? [];
-    if (name && (peeled || !tags.has(name))) tags.set(name, commit);
-  }
-  const order = name => name.replace(/^v/, '').split('.').map(Number);
-  const [newest] = [...tags].sort(([a], [b]) => {
-    const [x, y] = [order(a), order(b)];
-    return y[0] - x[0] || y[1] - x[1] || (y[2] ?? 0) - (x[2] ?? 0);
-  });
-  return newest ? { commit: newest[1], release: newest[0] } : null;
+  const parts = name => name.match(/\d+/g).map(Number);
+  const releases = [...await remoteRefs(url, ['refs/tags/*'])]
+    .filter(([name]) => /^refs\/tags\/v?\d+\.\d+(\.\d+)?$/.test(name))
+    .sort(([a], [b]) => {
+      const [x, y] = [parts(a), parts(b)];
+      return y[0] - x[0] || y[1] - x[1] || (y[2] ?? 0) - (x[2] ?? 0);
+    });
+  return releases.length ? { name: releases[0][0], commit: releases[0][1] } : null;
+}
+
+// The author removed this folder. Works out whether the skill moved, or
+// whether its text was folded into another one.
+export async function successor(repo, commit, copy, version) {
+  const listing = shas(await repo.files(commit));
+  const folders = [...listing.keys()].filter(path => posix.basename(path) === 'SKILL.md').map(folderOf);
+  const names = [copy.name, posix.basename(version.folder)];
+  const shared = folder => [...version.files].filter(([path, sha]) => listing.get(folder ? `${folder}/${path}` : path) === sha).length;
+  const [moved] = folders.filter(folder => names.includes(posix.basename(folder)))
+    .sort((a, b) => shared(b) - shared(a) || a.length - b.length);
+  if (moved !== undefined) return { folder: moved, moved: true };
+
+  const mine = version.files.get('SKILL.md');
+  const removal = version.changes[0]?.commit;
+  if (!mine || !removal) return null;
+  const added = (await repo.filesIn(removal)).filter(({ path, before, after }) => !before && after && /\.mdx?$/.test(path)).slice(0, 200);
+  const texts = await repo.read([mine, ...added.map(({ after }) => after)]);
+  const likeness = ({ after }) => similarity(texts.get(mine).toString(), texts.get(after).toString());
+  const [heir] = added.map(file => ({ path: file.path, likeness: likeness(file) }))
+    .filter(file => file.likeness >= 0.35).sort((a, b) => b.likeness - a.likeness);
+  const [home] = folders.filter(folder => heir?.path.startsWith(folder ? `${folder}/` : '')).sort((a, b) => b.length - a.length);
+  return heir && home !== undefined ? { folder: home, moved: false } : null;
 }

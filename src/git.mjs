@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { devNull } from 'node:os';
 import { join } from 'node:path';
+import { title } from './text.mjs';
 
 const NETWORK_TIMEOUT = 60_000;
 const LOCAL_TIMEOUT = 30_000;
@@ -13,13 +14,9 @@ const INHERITED = /^GIT_(DIR|WORK_TREE|INDEX_FILE|OBJECT_DIRECTORY|ALTERNATE_OBJ
 // Repos here belong to strangers. Nothing in one gets to run a program, and
 // only encrypted transports are used. Tests swap in `file` to stay offline.
 const SAFE_CONFIG = [
-  `core.hooksPath=${devNull}`,
-  'core.fsmonitor=false',
-  'core.autocrlf=false',
-  'core.quotePath=false',
-  'gc.auto=0',
-  'maintenance.auto=false',
+  `core.hooksPath=${devNull}`, 'core.fsmonitor=false', 'core.quotePath=false', 'gc.auto=0', 'maintenance.auto=false',
 ].flatMap(entry => ['-c', entry]);
+const EXACT_BYTES = ['-c', 'core.autocrlf=false'];
 
 function gitEnv() {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !INHERITED.test(name)));
@@ -45,9 +42,10 @@ export class GitError extends Error {
   }
 }
 
-export function git(args, { cwd, input, timeout = LOCAL_TIMEOUT, okCodes = [0] } = {}) {
+// `own` is for repos you cloned yourself, where your line ending setting counts.
+export function git(args, { cwd, input, timeout = LOCAL_TIMEOUT, okCodes = [0], own = false } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn('git', [...SAFE_CONFIG, ...args], {
+    const child = spawn('git', [...SAFE_CONFIG, ...(own ? [] : EXACT_BYTES), ...args], {
       cwd, env: gitEnv(), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
     });
     const out = [];
@@ -66,7 +64,7 @@ export function git(args, { cwd, input, timeout = LOCAL_TIMEOUT, okCodes = [0] }
     child.on('close', code => {
       clearTimeout(timer);
       const stdout = Buffer.concat(out);
-      if (okCodes.includes(code)) resolve({ code, stdout, text: stdout.toString() });
+      if (okCodes.includes(code)) resolve({ code, stdout, get text() { return stdout.toString(); } });
       else reject(new GitError(args, code, Buffer.concat(err).toString()));
     });
     child.stdin.end(input);
@@ -106,22 +104,59 @@ export function repoLabel(url) {
 const slug = url => repoLabel(url).replace(/[^A-Za-z0-9._-]+/g, '-').slice(-120) + '-' +
   Buffer.from(url).reduce((sum, byte) => (sum * 31 + byte) >>> 0, 7).toString(36);
 
-// Where a branch points now, without downloading anything.
-export async function remoteTip(url, ref) {
-  const wanted = ref ? [`refs/heads/${ref}`, `refs/tags/${ref}`] : ['HEAD'];
+// Names and commits on the server, without downloading anything. An annotated
+// tag is an object of its own, so its entry is replaced by the commit inside.
+export async function remoteRefs(url, wanted) {
   const { text } = await git(['ls-remote', '--', url, ...wanted], { timeout: 20_000 });
-  const lines = text.trim().split('\n').filter(Boolean).map(line => line.split('\t'));
-  if (!lines.length) throw new Error(ref ? `The branch ${ref} is gone.` : 'The repo is empty.');
-  const branch = lines.find(([, name]) => name === 'HEAD' || name.startsWith('refs/heads/'));
-  return branch ? { commit: branch[0] } : { commit: lines[0][0], tag: true };
+  const refs = new Map();
+  for (const line of text.split('\n')) {
+    const [, commit, name] = /^([0-9a-f]{40,64})\t(.+)$/.exec(line) ?? [];
+    if (name) refs.set(name.replace(/\^\{\}$/, ''), commit);
+  }
+  return refs;
+}
+
+// Where a branch or tag points now.
+export async function remoteTip(url, ref) {
+  const wanted = ref ? [`refs/heads/${ref}`, `refs/tags/${ref}`, `refs/tags/${ref}^{}`] : ['HEAD'];
+  const refs = await remoteRefs(url, wanted);
+  const name = wanted.find(name => refs.has(name));
+  if (!name) throw new Error(ref ? `The branch ${ref} is gone.` : 'The repo is empty.');
+  return { name, commit: refs.get(name) };
+}
+
+// Reads `git log --raw -z`: a commit header, then two tokens for each file.
+function* rawLog(text) {
+  const tokens = text.split('\0');
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i].trimStart();
+    if (token.startsWith('\x01')) {
+      const [commit, time, subject, body] = token.slice(1).split('\x02');
+      yield { commit, time: Number(time), title: title(subject, body) };
+    } else if (token.startsWith(':')) {
+      const [oldMode, newMode, before, after] = token.slice(1).split(' ');
+      const real = (mode, sha) => (/^100/.test(mode) ? sha : null);
+      yield { path: tokens[i += 1], before: real(oldMode, before), after: real(newMode, after) };
+    }
+  }
 }
 
 // A bare copy of someone's repo holding commits and folder listings. File
 // contents are left on the server and fetched only for the files that matter.
 export class Repo {
+  #answers = new Map();
+  #downloading = Promise.resolve();
+
   constructor(url, home) {
     this.url = url;
     this.dir = join(home, 'repos', slug(url));
+  }
+
+  // Commits and folders are named by their contents, so an answer about one
+  // never goes stale. Two copies of a skill then cost the same as one.
+  #once(key, work) {
+    if (!this.#answers.has(key)) this.#answers.set(key, work());
+    return this.#answers.get(key);
   }
 
   git(args, options) {
@@ -141,61 +176,71 @@ export class Repo {
     return existsSync(join(this.dir, 'shallow'));
   }
 
-  async has(commit) {
-    const { text } = await this.git(['for-each-ref', '--format=%(objectname)', 'refs/lockstep/']);
-    return text.split('\n').includes(commit);
+  // The commit a name pointed to when it was last fetched.
+  async stored(name) {
+    const { text } = await this.git(['rev-parse', '--verify', '--quiet', `refs/lockstep/${name}^{commit}`], { okCodes: [0, 1, 128] });
+    return text.trim() || null;
   }
 
   // The whole history without file contents is small for almost every skill
   // repo. When it is not, the newest commit alone is enough to update from.
-  async fetch(ref, commit) {
+  async fetch({ name, commit }) {
     await this.open();
-    if (await this.has(commit)) return;
-    const spec = `+${ref ? `refs/heads/${ref}` : 'HEAD'}:refs/lockstep/${ref ?? 'HEAD'}`;
+    if (await this.stored(name) === commit) return commit;
     const fetch = extra => this.git([
       'fetch', '--quiet', '--no-tags', '--no-write-fetch-head', '--no-recurse-submodules',
-      '--filter=blob:none', ...extra, 'origin', spec,
+      '--filter=blob:none', ...extra, 'origin', `+${name}:refs/lockstep/${name}`,
     ], { timeout: NETWORK_TIMEOUT });
-    if (this.shallow) return fetch(['--depth=1']);
     try {
-      await fetch([]);
+      await fetch(this.shallow ? ['--depth=1'] : []);
     } catch (error) {
-      if (!/timed out/.test(error.stderr ?? '')) throw error;
+      if (this.shallow || !/timed out/.test(error.stderr ?? '')) throw error;
       rmSync(this.dir, { recursive: true, force: true });
       await this.open();
       await fetch(['--depth=1']);
     }
-  }
-
-  async tip(ref) {
-    return (await this.git(['rev-parse', '--verify', `refs/lockstep/${ref ?? 'HEAD'}`])).text.trim();
+    // Someone may have pushed since we asked, so report what actually arrived.
+    return this.stored(name);
   }
 
   // The hash of a folder at a commit, or null when it is not there.
-  async treeAt(commit, folder) {
-    try {
-      const { text } = await this.git(['rev-parse', '--verify', '--quiet', `${commit}:${folder}`]);
-      return text.trim();
-    } catch {
-      return null;
-    }
+  treeAt(commit, folder) {
+    return this.#once(`tree ${commit}:${folder}`, async () => {
+      const { text } = await this.git(['rev-parse', '--verify', '--quiet', `${commit}:${folder}`], { okCodes: [0, 1, 128] });
+      return text.trim() || null;
+    });
+  }
+
+  // The same for many commits at once. Missing folders come back as null.
+  async treesAt(commits, folder) {
+    const input = commits.map(commit => `${commit}:${folder}\n`).join('');
+    const { text } = await this.git(['cat-file', '--batch-check=%(objectname)'], { input });
+    return text.trimEnd().split('\n').map(line => (/^[0-9a-f]+$/.test(line) ? line : null));
   }
 
   // Files in a folder as path -> { sha, mode }. Links and submodules are
   // skipped: following them could write outside the skill.
-  async files(tree) {
-    const { text } = await this.git(['ls-tree', '-r', '-z', '--full-tree', tree], { timeout: NETWORK_TIMEOUT });
-    const files = new Map();
-    for (const line of text.split('\0')) {
-      const [, mode, sha, path] = /^(\d+) blob ([0-9a-f]+)\t(.+)$/s.exec(line) ?? [];
-      if (path && mode !== '120000') files.set(path, { sha, mode });
-    }
-    return files;
+  files(tree) {
+    return this.#once(`files ${tree}`, async () => {
+      const { text } = await this.git(['ls-tree', '-r', '-z', '--full-tree', tree], { timeout: NETWORK_TIMEOUT });
+      const files = new Map();
+      for (const line of text.split('\0')) {
+        const [, mode, sha, path] = /^(\d+) blob ([0-9a-f]+)\t(.+)$/s.exec(line) ?? [];
+        if (path && mode !== '120000') files.set(path, { sha, mode });
+      }
+      return files;
+    });
   }
 
-  async download(shas) {
+  // One at a time, so files two skills share are only fetched once.
+  download(shas) {
+    const turn = this.#downloading.then(() => this.#download(shas));
+    this.#downloading = turn.catch(() => {});
+    return turn;
+  }
+
+  async #download(shas) {
     const wanted = new Set(shas);
-    if (!wanted.size) return;
     const { text } = await this.git(['cat-file', '--batch-all-objects', '--batch-check=%(objectname)', '--unordered']);
     for (const line of text.split('\n')) wanted.delete(line);
     if (!wanted.size) return;
@@ -222,62 +267,48 @@ export class Repo {
     return contents;
   }
 
+  async #log(format, rest) {
+    const { text } = await this.git([
+      'log', '--first-parent', '-m', '--raw', '-z', '--no-abbrev', '--no-renames', `--format=${format}`, ...rest,
+    ], { timeout: NETWORK_TIMEOUT });
+    return rawLog(text);
+  }
+
   // Changes to a folder on the main line, newest first. First-parent history
   // is the list of versions people could actually have installed.
-  async changes(commit, folder, limit = 4000) {
-    const { text } = await this.git([
-      'log', '--first-parent', '-m', '--raw', '-z', '--no-abbrev', '--no-renames',
-      `--max-count=${limit}`, '--format=%x01%H%x02%ct%x02%s', commit, '--', folder || '.',
-    ], { timeout: NETWORK_TIMEOUT });
-    const changes = [];
-    const prefix = folder ? folder + '/' : '';
-    const tokens = text.split('\0');
-    for (let i = 0; i < tokens.length; i += 1) {
-      const token = tokens[i].replace(/^\n/, '');
-      if (token.startsWith('\x01')) {
-        const [sha, time, subject] = token.slice(1).split('\x02');
-        changes.push({ commit: sha, time: Number(time), subject, files: [] });
-      } else if (token.startsWith(':')) {
-        const [oldMode, newMode, before, after] = token.slice(1).split(' ');
-        const path = tokens[i += 1];
-        if (!path.startsWith(prefix)) continue;
-        const real = (mode, sha) => (/^100/.test(mode) ? sha : null);
-        changes.at(-1).files.push({
-          path: path.slice(prefix.length), before: real(oldMode, before), after: real(newMode, after),
-        });
+  changes(commit, folder, limit = 4000) {
+    return this.#once(`changes ${commit}:${folder}`, async () => {
+      const prefix = folder ? folder + '/' : '';
+      const changes = [];
+      for (const item of await this.#log('%x01%H%x02%ct%x02%s%x02%b', [`--max-count=${limit}`, commit, '--', folder || '.'])) {
+        if (item.commit) changes.push({ ...item, files: [] });
+        else if (item.path.startsWith(prefix)) changes.at(-1).files.push({ ...item, path: item.path.slice(prefix.length) });
       }
-    }
-    return changes;
+      return changes;
+    });
+  }
+
+  // Every file one commit touched, anywhere in the repo.
+  async filesIn(commit) {
+    return [...await this.#log('', ['--max-count=1', commit])];
   }
 
   // Every SKILL.md the main line ever had, as content hash -> folders. Asking
   // git to search by content would download each file. Reading the listing
   // and searching here costs a third of a second for 2,000 commits.
   skillFolders(commit) {
-    this.folders ??= new Map();
-    if (!this.folders.has(commit)) this.folders.set(commit, this.#listSkillFolders(commit));
-    return this.folders.get(commit);
+    return this.#once(`skills ${commit}`, async () => {
+      const folders = new Map();
+      for (const { path, after } of await this.#log('', [commit, '--', ':(glob)**/SKILL.md'])) {
+        if (!after) continue;
+        if (!folders.has(after)) folders.set(after, new Set());
+        folders.get(after).add(path.slice(0, -'SKILL.md'.length).replace(/\/$/, ''));
+      }
+      return folders;
+    });
   }
 
-  async #listSkillFolders(commit) {
-    const { text } = await this.git([
-      'log', '--first-parent', '-m', '--raw', '-z', '--no-abbrev', '--no-renames', '--format=',
-      commit, '--', ':(glob)**/SKILL.md',
-    ], { timeout: NETWORK_TIMEOUT });
-    const folders = new Map();
-    const tokens = text.split('\0');
-    for (let i = 0; i + 1 < tokens.length; i += 1) {
-      const token = tokens[i].trimStart();
-      if (!token.startsWith(':')) continue;
-      const [, mode, , sha] = token.split(' ');
-      const path = tokens[i += 1];
-      if (!/^100/.test(mode)) continue;
-      if (!folders.has(sha)) folders.set(sha, new Set());
-      folders.get(sha).add(path.slice(0, -'SKILL.md'.length).replace(/\/$/, ''));
-    }
-    return folders;
-  }
-
+  // Whether one commit is part of another's history.
   async contains(older, newer) {
     const { code } = await this.git(['merge-base', '--is-ancestor', older, newer], { okCodes: [0, 1, 128] });
     return code === 0;

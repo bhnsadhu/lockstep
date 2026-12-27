@@ -3,20 +3,19 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { install, link, newHome, skillMd, skillsLock, upstream, write } from './fixture.mjs';
-import { Repo, repoLabel, repoUrl } from '../src/git.mjs';
+import { Repo, remoteTip, repoLabel, repoUrl } from '../src/git.mjs';
 import { lockstepHome, skillRoots } from '../src/paths.mjs';
 import { blobSha, checkoutAround, findSkills, readSkill } from '../src/skills.mjs';
-import { clues, evidence, locate, similarity, sourceTip } from '../src/trace.mjs';
+import { clues, evidence, locate, similarity, sourceTip, successor } from '../src/trace.mjs';
 
 async function trace(home, name, tool = '.claude') {
   const copy = findSkills(skillRoots(home)).find(found => found.name === name && found.dir.includes(tool));
   const local = readSkill(copy.dir);
   for (const source of await evidence(copy, local, home)) {
     const repo = new Repo(source.url, lockstepHome(home));
-    const tip = await sourceTip(source);
-    await repo.fetch(source.ref, tip.commit);
-    const found = await locate(repo, tip.commit, copy, local, source);
-    if (found) return { ...found, source };
+    const tip = await repo.fetch(await sourceTip(source));
+    const found = await locate(repo, tip, copy, local, source);
+    if (found) return { ...found, source, repo, tip, copy };
   }
   return null;
 }
@@ -130,6 +129,82 @@ test('a skill its author deleted is still recognized', async () => {
   assert.equal(found.behind, 1);
 });
 
+test('a skill that moved to another folder is found there', async () => {
+  const home = newHome();
+  const repo = upstream('acme/moved', { 'skills/plan/SKILL.md': skillMd('plan', 'Plan first'), 'skills/plan/ref.md': 'Reference' });
+  install(home, 'plan', { 'SKILL.md': skillMd('plan', 'Plan first'), 'ref.md': 'Reference' });
+  skillsLock(home, { plan: { repo, folder: 'skills/plan' } });
+  repo.git('mv', 'skills/plan', 'plan-moved');
+  repo.git('mv', 'plan-moved', 'skills/team-plan');
+  repo.commit({ 'skills/work/plan/SKILL.md': skillMd('plan', 'Plan first, then build'), 'skills/work/plan/ref.md': 'Reference', 'skills/team-plan/SKILL.md': null, 'skills/team-plan/ref.md': null });
+  const found = await trace(home, 'plan');
+  assert.equal(found.present, false);
+  assert.deepEqual(await successor(found.repo, found.tip, found.copy, found), { folder: 'skills/work/plan', moved: true });
+});
+
+test('a skill folded into another one says which', async () => {
+  const home = newHome();
+  const words = 'Search a codebase for places that do not animate but should, and reject everything that should stay still. List the file and line of each.';
+  const repo = upstream('acme/folded', { 'skills/find-motion/SKILL.md': skillMd('find-motion', words), 'skills/motion/SKILL.md': skillMd('motion', 'Review motion.') });
+  install(home, 'find-motion', { 'SKILL.md': skillMd('find-motion', words) });
+  skillsLock(home, { 'find-motion': { repo, folder: 'skills/find-motion' } });
+  repo.commit({ 'skills/find-motion/SKILL.md': null, 'skills/motion/FIND.md': `# Find\n\n${words}\n`, 'notes.md': 'Baking bread takes forty minutes in a hot oven.' });
+  const found = await trace(home, 'find-motion');
+  assert.deepEqual(await successor(found.repo, found.tip, found.copy, found), { folder: 'skills/motion', moved: false });
+});
+
+test('the version on record settles a tie, even when the author rewrote history', async () => {
+  const home = newHome();
+  const body = extra => `First line.\nSecond line.\nThird line.\n${extra}`;
+  const repo = upstream('acme/tie', { 'skills/tie/SKILL.md': skillMd('tie', body('One')) });
+  repo.commit({ 'skills/tie/SKILL.md': skillMd('tie', body('Two')) });
+  const tree = repo.tree('skills/tie');
+  repo.commit({ 'skills/tie/SKILL.md': skillMd('tie', body('Three')) });
+  install(home, 'tie', { 'SKILL.md': skillMd('tie', body('My own ending')) });
+  skillsLock(home, { tie: { repo, folder: 'skills/tie', tree } });
+  assert.equal((await trace(home, 'tie')).behind, 1);
+
+  repo.git('checkout', '--quiet', '--orphan', 'fresh');
+  repo.commit({ 'skills/tie/SKILL.md': skillMd('tie', body('Four')) }, 'Start over');
+  repo.git('branch', '--quiet', '-M', 'fresh', 'main');
+  const rewritten = await trace(home, 'tie');
+  assert.equal(rewritten.behind, null);
+  assert.equal(rewritten.files.get('SKILL.md'), repo.git('ls-tree', tree).split(/\s/)[2]);
+});
+
+test('changing a skill back by hand is an edit, not an older install', async () => {
+  const home = newHome();
+  const repo = upstream('acme/back', { 'back/SKILL.md': skillMd('back', 'Short') });
+  repo.commit({ 'back/SKILL.md': skillMd('back', 'Short, plus a line you removed') });
+  const dir = install(home, 'back', { 'SKILL.md': skillMd('back', 'Short') });
+  const local = readSkill(dir);
+  const clone = new Repo(repo.url, lockstepHome(home));
+  const tip = await clone.fetch(await remoteTip(repo.url));
+  const source = { url: repo.url, folder: 'back', tree: repo.tree('back') };
+  const copy = { dir, name: 'back' };
+  assert.equal((await locate(clone, tip, copy, local, source)).behind, 1);
+  assert.equal((await locate(clone, tip, copy, local, { ...source, sure: true })).behind, 0);
+});
+
+test('follows a branch, a tag, or the newest release', async () => {
+  const repo = upstream('acme/refs', { 'SKILL.md': skillMd('refs', 'One') });
+  const first = repo.git('rev-parse', 'HEAD');
+  repo.git('tag', '-a', 'v1.9.0', '-m', 'Nine');
+  const second = repo.commit({ 'SKILL.md': skillMd('refs', 'Two') });
+  repo.git('tag', 'v1.10.0');
+  repo.git('tag', 'nightly-99.0');
+  const third = repo.commit({ 'SKILL.md': skillMd('refs', 'Three') });
+  repo.git('branch', 'next');
+  assert.deepEqual(await sourceTip({ url: repo.url, ref: null }), { name: 'HEAD', commit: third });
+  assert.deepEqual(await sourceTip({ url: repo.url, ref: 'next' }), { name: 'refs/heads/next', commit: third });
+  assert.deepEqual(await sourceTip({ url: repo.url, ref: 'v1.9.0' }), { name: 'refs/tags/v1.9.0', commit: first });
+  assert.deepEqual(await sourceTip({ url: repo.url, releases: true }), { name: 'refs/tags/v1.10.0', commit: second });
+  await assert.rejects(sourceTip({ url: repo.url, ref: 'gone' }), /branch gone is gone/);
+  const local = new Repo(repo.url, lockstepHome(newHome()));
+  assert.equal(await local.fetch(await remoteTip(repo.url, 'v1.9.0')), first);
+  assert.equal(await local.fetch(await remoteTip(repo.url, 'next')), third);
+});
+
 test('a link to someone else\'s repo is not proof', async () => {
   const home = newHome();
   upstream('famous/library', { 'SKILL.md': skillMd('library', 'Entirely different words about sorting laundry by color.') });
@@ -154,7 +229,7 @@ test('fixtures use partial downloads like GitHub does', async () => {
   const home = newHome();
   const repo = upstream('acme/partial', { 'big/SKILL.md': skillMd('big', 'x'), 'other/huge.bin': 'y'.repeat(5000) });
   const local = new Repo(repo.url, lockstepHome(home));
-  await local.fetch(null, repo.git('rev-parse', 'HEAD'));
+  await local.fetch(await remoteTip(repo.url));
   const held = execFileSync('git', ['--git-dir', local.dir, 'cat-file', '--batch-all-objects', '--batch-check=%(objecttype)'], { encoding: 'utf8' });
   assert.ok(!held.includes('blob'), 'no file contents were downloaded');
   const sha = repo.git('rev-parse', 'HEAD:big/SKILL.md');
