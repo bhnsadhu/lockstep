@@ -93,7 +93,7 @@ export const waitingTable = results => table(results.map(result => [
 ]), 4);
 
 export function overview(results) {
-  if (!results.length) return '\n  No skills found in the usual folders, such as ~/.claude/skills.\n';
+  if (!results.length) return '\n  No skills found in the usual folders, such as ~/.claude/skills.\n  Install one and run this again.\n';
   const all = distinct(results);
   const of = (...kinds) => all.filter(({ status }) => kinds.includes(status));
   const [ready, waiting, retired, current] = [of('behind'), waits(results), of('retired'), of('current', 'updated')];

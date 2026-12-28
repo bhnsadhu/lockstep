@@ -71,6 +71,7 @@ async function showOverview({ json }) {
   const results = await look();
   if (json) return process.stdout.write(`${JSON.stringify(results.map(summaryOf), null, 2)}\n`);
   say(overview(results));
+  if (!results.length) return;
   const hooked = hookedTools(user, home);
   const command = commandName(home);
   if (!hooked.length) {
@@ -93,7 +94,7 @@ async function update(name) {
   const results = await look({ apply: true });
   if (name) copiesNamed(results, name);
   const shown = name ? results.filter(result => result.name === name) : results;
-  say(updates(shown) || '\n  Nothing else to update right now.');
+  say(updates(shown) || `\n  Nothing${waits(shown).length ? ' else' : ''} to update right now.`);
   showWaiting(shown, commandName(home));
   const failed = shown.filter(({ status }) => status === 'error');
   if (failed.length) say(red(`\n  Could not check ${names(failed.map(result => result.name), 6)}: ${failed[0].error}`));

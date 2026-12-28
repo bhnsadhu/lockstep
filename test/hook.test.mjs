@@ -240,6 +240,12 @@ test('the commands work together', () => {
   assert.equal(existsSync(shim), false);
 });
 
+test('a computer without skills is not told to update them', () => {
+  const home = newHome();
+  assert.equal(cli(home).stdout, '\n  No skills found in the usual folders, such as ~/.claude/skills.\n  Install one and run this again.\n\n');
+  assert.match(cli(home, 'update').stdout, /Nothing to update right now/);
+});
+
 test('a skill copied by hand can be told where it came from', () => {
   const home = newHome();
   const text = body => skillMd('hand', `A guide to tying knots in rope, twine and string. ${body}`);

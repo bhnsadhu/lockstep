@@ -118,7 +118,7 @@ Waiting 1.5 s before telling the agent seemed to fix it, with 3 of 3 live runs r
 
 ## Results
 
-- [**77 tests**](https://github.com/bhnsadhu/lockstep/actions/workflows/test.yml) take about 12 s, offline, and pass on macOS, Linux and Windows. They build real git repos that serve partial downloads the way GitHub does. They check that an update equals the author's folder byte for byte, that a failure halfway puts every file back, and that an approval covers only the version you were shown.
+- [**78 tests**](https://github.com/bhnsadhu/lockstep/actions/workflows/test.yml) take about 12 s, offline, and pass on macOS, Linux and Windows. They build real git repos that serve partial downloads the way GitHub does. They check that an update equals the author's folder byte for byte, that a failure halfway puts every file back, and that an approval covers only the version you were shown.
 - [**6 of 6 live runs**](https://github.com/bhnsadhu/lockstep/actions/workflows/live.yml) pass: the real Claude Code and the real Codex, each on macOS, Linux and Windows, with a stand-in for the model. The author pushes a change in the middle of the conversation. It has to reach the disk, the model has to be told, and in Claude Code loading the skill again has to give the new text.
 - **25 of 25** folders updated from GitHub matched a plain `git clone` exactly, and the other **29** were not touched. That was a copy of a real setup, with 54 skill folders from 8 repos.
 - **5 of 24** skills in that setup had no install record. Lockstep found their repos through links in their own files and confirmed them by content.
@@ -160,7 +160,7 @@ Replaying 90 days of history, with one skill from each of the 100 most installed
 ```bash
 git clone https://github.com/bhnsadhu/lockstep.git
 cd lockstep
-npm test                          # 77 tests, offline
+npm test                          # 78 tests, offline
 npm run live                      # needs claude and codex, uses no account
 node src/cli.mjs                  # look at your own skills
 node study/replay.mjs             # replay 90 days of updates
