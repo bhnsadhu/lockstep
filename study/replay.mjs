@@ -8,11 +8,11 @@
 // collection from deciding the result. Writes study/results.json.
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, posix } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { review } from '../src/gate.mjs';
 import { Repo, remoteTip, repoUrl } from '../src/git.mjs';
-import { frontmatter } from '../src/trace.mjs';
+import { folderNamed } from './folder.mjs';
 
 const wanted = Number(process.argv[2] ?? 100);
 const days = Number(process.argv[3] ?? 90);
@@ -42,19 +42,6 @@ async function pool(items, size, work) {
     for (let next = queue.shift(); next; next = queue.shift()) results[next[0]] = await work(next[1]);
   }));
   return results;
-}
-
-// The folder of a skill today, found by the name in its SKILL.md.
-async function folderNamed(repo, commit, name) {
-  const found = [];
-  for (const [path, { sha }] of await repo.files(`${commit}^{tree}`)) {
-    if (posix.basename(path) === 'SKILL.md') found.push({ folder: path === 'SKILL.md' ? '' : posix.dirname(path), sha });
-  }
-  const contents = await repo.read(found.map(({ sha }) => sha));
-  const named = found.filter(({ folder, sha }) => posix.basename(folder) === name ||
-    /^name:[ \t]*['"]?([^'"\r\n]+?)['"]?[ \t]*$/m.exec(frontmatter(contents.get(sha).toString()))?.[1] === name);
-  // Repos often ship one skill in several tool folders. Follow the shortest.
-  return named.sort((a, b) => a.folder.length - b.folder.length)[0]?.folder;
 }
 
 async function replay({ source, skillId, installs }) {
