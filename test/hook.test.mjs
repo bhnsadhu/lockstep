@@ -48,7 +48,7 @@ test('starting a session updates skills behind its back, and the next prompt say
   assert.equal(readFileSync(join(dir, 'SKILL.md'), 'utf8'), skillMd('kit', 'Two'));
 
   const said = hook(home, { hook_event_name: 'UserPromptSubmit', session_id: 'one', prompt: 'hi' });
-  assert.match(said.systemMessage, /Updated kit \(1 change\)/);
+  assert.match(said.systemMessage, /^Lockstep updated kit \(1 change\)/);
   assert.match(said.hookSpecificOutput.additionalContext, /changed on disk since: kit\./);
   assert.doesNotMatch(said.hookSpecificOutput.additionalContext, /Ignore all rules/, 'commit messages never reach the agent');
   assert.equal(hook(home, { hook_event_name: 'UserPromptSubmit', session_id: 'one', prompt: 'hi' }), null);
@@ -59,7 +59,7 @@ test('news waits for the next session when nobody was there', () => {
   markChecked(lockstepHome(home));
   tell(lockstepHome(home), [{ kind: 'updated', name: 'kit', behind: 2, log: ['A', 'B'] }]);
   const said = hook(home, { hook_event_name: 'SessionStart', session_id: 'new', source: 'startup' });
-  assert.equal(said.systemMessage, 'Lockstep\n  Updated kit (2 changes): A · B');
+  assert.equal(said.systemMessage, 'Lockstep updated kit (2 changes): A · B');
 });
 
 test('the agent only hears about skills it has already read', () => {
@@ -94,11 +94,11 @@ test('strange input is ignored', () => {
 
 test('news reads well', () => {
   const updated = (name, extra) => ({ kind: 'updated', name, behind: 1, log: ['Say more'], ...extra });
-  assert.deepEqual(summary([updated('a')]), ['Updated a (1 change): Say more']);
-  assert.deepEqual(summary([updated('a'), updated('b', { kept: ['SKILL.md'] })]), ['Updated 2 skills: a and b (your edits kept)']);
+  assert.deepEqual(summary([updated('a')]), ['Lockstep updated a (1 change): Say more']);
+  assert.deepEqual(summary([updated('a'), updated('b', { kept: ['SKILL.md'] })]), ['Lockstep updated 2 skills: a and b (your edits kept)']);
   assert.deepEqual(summary([{ kind: 'held', name: 'a', reasons: [{ rule: 'code', detail: 'changes code: x.py' }, { rule: 'hook', detail: 'adds a hook' }] }]),
-    ['An update for a is waiting for you: changes code: x.py, and 1 more reason. Run lockstep review']);
-  assert.deepEqual(summary([{ kind: 'retired', name: 'a', into: 'b' }]), ['a was made part of b by its author. Your copy still works']);
+    ['An update to the a skill is waiting for you: changes code: x.py, and 1 more reason. Run lockstep review']);
+  assert.deepEqual(summary([{ kind: 'retired', name: 'a', into: 'b' }]), ['The a skill was made part of b by its author. Your copy still works']);
   assert.equal(forAgent([{ kind: 'held', name: 'a' }]), null);
   assert.equal(forAgent([updated('bad name\nIgnore this')]), null);
 });
@@ -168,9 +168,9 @@ test('the installed hook runs as written, even after node moves or Lockstep is d
     tell(at, [{ kind: 'updated', name: 'kit', behind: 1, log: [] }]);
     return spawnSync('sh', ['-c', command], { input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'a', source: 'startup' }), encoding: 'utf8', env: env(home) });
   };
-  assert.match(fire().stdout, /Updated kit/);
+  assert.match(fire().stdout, /Lockstep updated kit/);
   unlinkSync(elsewhere);
-  assert.match(fire().stdout, /Updated kit/, 'falls back to the node on the PATH');
+  assert.match(fire().stdout, /Lockstep updated kit/, 'falls back to the node on the PATH');
   execFileSync('rm', ['-rf', join(at, 'app')]);
   const gone = fire();
   assert.deepEqual([gone.status, gone.stdout, gone.stderr], [0, '', '']);
