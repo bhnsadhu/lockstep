@@ -26,7 +26,7 @@
   --step-figure: clamp(4.5rem, 2.5rem + 7vw, 8.5rem);
   --display: "League Spartan", "Avenir Next", "Century Gothic", sans-serif;
   --text: Figtree, "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --code: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; /* literal commands and output only. taste-skill-ignore */
+  --code: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; /* literal commands and output only */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
@@ -223,8 +223,8 @@ legend { padding: 0; margin-bottom: 0.75rem; font-weight: 600; }
 .frag .out { color: #e9a596; }
 .frag .in { color: var(--leaf); }
 .frag .mine { display: inline-block; margin-inline: -1.4rem; padding-inline: 1.4rem; width: calc(100% + 2.8rem); background: #3b342f; color: var(--paper); }
-.cell .figure { font-size: clamp(8rem, 16vw, 15rem); line-height: 0.72; margin-top: 0.12em; padding-top: 0.06em; }
-.cell .figure small { font-size: 0.34em; letter-spacing: -0.03em; margin-left: 0.08em; }
+.cell .figure { --size: clamp(8rem, 16vw, 15rem); font-size: var(--size); line-height: 0.72; margin-top: 0.12em; padding-top: 0.06em; }
+.cell .figure small { font-size: calc(var(--size) * 0.34); letter-spacing: -0.03em; margin-left: 0.08em; }
 
 /* Commands */
 .commands { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -269,7 +269,7 @@ legend { padding: 0; margin-bottom: 0.75rem; font-weight: 600; }
 .foot__links p { max-width: 56ch; color: var(--muted); font-size: var(--step-small); }
 
 @media (min-width: 1000px) {
-  .commands__bars pre { position: absolute; left: 0; right: calc(50% + var(--gap) / 2); top: calc(var(--pad) + 8.4vw + 2.25rem); bottom: max(7rem, 10.5rem - 4vw); padding: 0 var(--pad); background: none; font-size: clamp(0.8125rem, 0.6rem + 0.3vw, 0.9375rem); line-height: 1.6; }
+  .commands__bars pre { position: absolute; left: 0; right: calc(50% + var(--gap) / 2); top: calc(var(--pad) + 8.4vw + 2.25rem); bottom: max(7rem, 10.5rem - 4vw); padding: 0 var(--pad); font-size: clamp(0.8125rem, 0.6rem + 0.3vw, 0.9375rem); line-height: 1.6; }
   .js .qa p { position: absolute; left: calc(50% + var(--gap)); right: var(--pad); top: calc(var(--pad) * 1.4 + var(--step-head) + 3.5rem); font-size: var(--step-lead); line-height: 1.4; max-width: 34em; opacity: 0; visibility: hidden; transition: opacity 150ms ease; }
   .js .qa.is-open p { opacity: 1; visibility: visible; }
 }
