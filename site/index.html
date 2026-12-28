@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockstep: agent skills that stay up to date</title>
+<meta name="description" content="Keeps the skills you installed from GitHub in step with their authors, while you work in Claude Code or Codex. Your edits stay, and anything that adds new powers waits for you.">
+<link rel="canonical" href="https://lockstep.bhanusadhu.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lockstep.bhanusadhu.com/">
+<meta property="og:title" content="Lockstep: agent skills that stay up to date">
+<meta property="og:description" content="The skills you installed from GitHub stopped the day you installed them. This keeps them moving with their authors.">
+<meta property="og:image" content="https://lockstep.bhanusadhu.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A galloping horse photographed frame by frame. The author’s copy runs, your copy stands still.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ebe5e3">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/league-spartan.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/frames.avif" as="image" type="image/avif" fetchpriority="high">
+<link rel="stylesheet" href="/style.css">
+<script src="/start.js"></script>
+<script type="module" src="/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<header class="bar">
+  <a class="tile bar__mark" href="#main" aria-label="Lockstep, top of the page"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 17h8V9h8V3h8" /><path d="M4 28h11v-8h8v-8h5" /></svg></a>
+  <nav class="tile bar__links" aria-label="Sections">
+    <span>Free and open source</span>
+    <a href="#behind">How far behind</a>
+    <a href="#waits">What waits</a>
+    <a href="#commands">Commands</a>
+    <a href="#questions">Questions</a>
+  </nav>
+  <a class="tile bar__github" href="https://github.com/bhnsadhu/lockstep">GitHub</a>
+</header>
+
+<main id="main">
+<section class="hero" aria-label="What Lockstep is">
+  <div class="tile hero__name">
+    <p class="lead">Keeps the skills you installed from GitHub in step with their authors, while you work in Claude&nbsp;Code or Codex.</p>
+    <h1>lockstep</h1>
+  </div>
+  <figure class="tile photo hero__author" data-open>
+    <div class="horse runs" role="img" aria-label="A horse and rider at full gallop, photographed by Eadweard Muybridge in 1887 and set moving again"></div>
+    <figcaption>The author’s copy, still going</figcaption>
+  </figure>
+  <div class="tile photo hero__yours" data-open>
+    <div class="horse stands" id="yours" role="img" aria-label="The same horse, stopped in mid-air on one frame"></div>
+    <p class="caption" id="yours-text">Your copy, the day you installed it</p>
+    <button class="switch" id="switch" type="button" role="switch" aria-checked="false"><span>Lockstep</span><i aria-hidden="true"></i></button>
+  </div>
+  <figure class="tile night hero__screen" data-ui>
+    <pre tabindex="0" aria-label="What the command prints on a laptop with 28 skills">$ npx github:bhnsadhu/lockstep
+
+<strong>18 of your 24 skills from git are behind</strong>
+
+<b>Can update by themselves</b>
+  improve-animations    8 behind  emilkowalski/skills
+  animate-expo          7 behind  emilkowalski/skills
+  emil-design-eng       7 behind  emilkowalski/skills
+  reverse-api-engineer  7 behind  kalil0321/reverse-api-engineer
+  break-ui              6 behind  emilkowalski/skills
+  mobile-native         6 behind  emilkowalski/skills
+  apple-design          5 behind  emilkowalski/skills
+  prototype             5 behind  emilkowalski/skills
+  animation-vocabulary  4 behind  emilkowalski/skills
+  pick-ui-library       4 behind  emilkowalski/skills
+  ask-sonner            3 behind  emilkowalski/skills
+  find-skills           3 behind  vercel-labs/skills
+  write-swift           2 behind  emilkowalski/skills
+
+<b>Waiting for you</b>
+  apple-design           27 behind  changes code: scripts/pull-hig.mjs, and 1 more reason
+  neon                   22 behind  you and its author changed the same lines of SKILL.md and ref…
+  neon-postgres          16 behind  you and its author changed the same lines of SKILL.md
+  design-taste-frontend  7 behind   changes code: scripts/inspect.mjs, and 1 more reason
+  impeccable             6 behind   changes code: scripts/impeccable.cmd and scripts/live-browser…</pre>
+  </figure>
+  <div class="tile green hero__try">
+    <p class="lead">Are yours behind? Look first. It changes nothing.</p>
+    <div class="copy" data-ui>
+      <code id="look">npx github:bhnsadhu/lockstep</code>
+      <button type="button" class="button" data-copy="look">Copy command</button>
+    </div>
+  </div>
+</section>
+
+<section class="behind" id="behind" aria-labelledby="behind-title">
+  <div class="tile paper behind__title">
+    <h2 id="behind-title">How far behind are yours?</h2>
+    <p>Installing a skill takes a photograph of it. The author keeps moving. Of 94 popular skills we checked, 64 changed in the last 90 days, and 50 of those in the last 30.</p>
+  </div>
+  <div class="tile night wall">
+    <div class="wall__frames" id="wall" role="img" aria-label="One photograph for your copy, and one for every update since"><img src="/frames.webp" width="2652" height="1936" loading="lazy" alt="All sixteen frames of the galloping horse"></div>
+    <div class="wall__count">
+      <p class="figure" id="count">23</p>
+      <p class="wall__label"><span id="count-label">updates since your copy</span><span id="note" class="wall__note">Your copy is the green frame. Every frame after it is an update.</span></p>
+      <p class="said" id="said" role="status"></p>
+    </div>
+  </div>
+  <form class="tile stone behind__controls" id="controls">
+    <fieldset>
+      <legend>Pick a skill</legend>
+      <div id="skills" class="rows"></div>
+    </fieldset>
+    <label class="slider" for="days"><span>Installed <output id="days-text" for="days">90 days ago</output></span>
+      <input id="days" type="range" min="1" max="90" value="90"></label>
+  </form>
+</section>
+
+<section class="steps" aria-labelledby="steps-title">
+  <div class="tile paper steps__title">
+    <h2 id="steps-title">One update, four frames</h2>
+    <p>A real one. Old copies of <b>ask-sonner</b> tell your agent to call a function that does not exist. Its author fixed that in November. This is how the fix reaches you, with nothing to remember and nothing to restart.</p>
+  </div>
+  <ol class="steps__fields">
+    <li class="tile stone">
+      <div class="horse f3" aria-hidden="true"></div>
+      <div class="card" data-ui><h3>ask-sonner</h3><p>emilkowalski/skills</p><p class="card__state">3 updates behind</p></div>
+      <p class="lead">First you open Claude&nbsp;Code or Codex.</p>
+    </li>
+    <li class="tile paper">
+      <div class="horse f6" aria-hidden="true"></div>
+      <div class="card" data-ui><h3>ask-sonner</h3><p>emilkowalski/skills</p>
+        <ul><li>Link each skill to its page</li><li>Stop auto-loaded skills from replying with only a greeting</li><li>Fix wrong APIs</li></ul></div>
+      <p class="lead">Then it asks the repo what is new.</p>
+    </li>
+    <li class="tile night">
+      <div class="horse f9" aria-hidden="true"></div>
+      <div class="card" data-ui><h3>ask-sonner</h3><p>emilkowalski/skills</p>
+        <ul class="diff"><li class="out"><code>toast.getActiveToasts()</code></li><li class="in"><code>toast.getToasts()</code></li><li class="mine">A line you added, kept</li></ul></div>
+      <p class="lead">Then the fix goes in, around your own edits.</p>
+    </li>
+    <li class="tile green">
+      <div class="horse f12" aria-hidden="true"></div>
+      <div class="card" data-ui><h3>ask-sonner</h3><p>emilkowalski/skills</p>
+        <p class="card__state done">In step</p></div>
+      <p class="lead">Then it tells you, once, and you keep working.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="waits" id="waits" aria-labelledby="waits-title">
+  <div class="tile paper waits__text">
+    <h2 id="waits-title"><span>Words go in.</span> <span>New powers wait.</span></h2>
+    <div class="waits__why">
+      <p>A skill is text your agent obeys, so an author who turns, or gets hacked, could reach you through an update. New text goes straight in. Anything that can run waits until you have read the change.</p>
+      <div class="split" data-ui>
+        <p>We replayed 1,624 real updates to popular skills.</p>
+        <div class="split__bar" aria-hidden="true"><i></i><i></i></div>
+        <dl><div><dt>went straight in</dt><dd>736</dd></div><div><dt>would have waited</dt><dd>888</dd></div></dl>
+        <p>One skill that ships code several times a day made up half of the ones that waited. Half of the skills that changed never had one wait.</p>
+      </div>
+    </div>
+  </div>
+  <ul class="waits__rows">
+    <li class="tile"><h3>Code</h3><p>A script, a build file or a program was added or changed.</p></li>
+    <li class="tile"><h3>Downloads</h3><p>It asks for a new package, contacts a new address, or pipes a download into a shell.</p></li>
+    <li class="tile"><h3>Permissions</h3><p>It wants a tool without asking, adds a hook, or can now start by itself.</p></li>
+    <li class="tile"><h3>Secrets</h3><p>It names the places where your keys and settings are kept.</p></li>
+    <li class="tile"><h3>Hidden text</h3><p>It has characters you cannot see. Those wait even when you trust the repo.</p></li>
+  </ul>
+</section>
+
+<section class="extras" aria-labelledby="extras-title">
+  <div class="tile paper extras__title"><h2 id="extras-title">Made for the skills you have</h2></div>
+  <article class="tile stone cell">
+    <div><h3>Your edits stay</h3><p>Changed a line to suit you? The author’s new version goes in around it. If you both changed the same line, you pick.</p></div>
+    <pre data-ui class="frag"><span class="dim">SKILL.md</span>
+<span class="out">- Keep lines under 80 characters.</span>
+<span class="in">+ Keep lines under 100 characters.</span>
+<span class="mine">  Tabs in this repo, not spaces.</span></pre>
+  </article>
+  <article class="tile stone cell flip">
+    <div><h3>Copied by hand? Fine</h3><p>No record of where a skill came from? Its files are matched against the history of the repos it mentions, version by version.</p></div>
+    <pre data-ui class="frag"><b>neon-postgres</b>
+  no record of an install
+  mentions neondatabase/agent-skills
+  matches it, <b>16 updates ago</b></pre>
+  </article>
+  <article class="tile stone cell">
+    <div><h3>Nothing is lost</h3><p>Every version it replaces is kept. One command brings it back, edits and all, and leaves it there.</p></div>
+    <pre data-ui class="frag">$ lockstep undo break-ui
+
+<b>break-ui is back the way it was</b>
+<b>before the update today.</b></pre>
+  </article>
+  <article class="tile stone cell flip">
+    <div><h3>Both tools, one answer</h3><p>The same skill in Claude Code and in Codex moves together, and you are only asked once.</p></div>
+    <pre data-ui class="frag">~/.claude/skills/<b>animate-expo</b>
+~/.agents/skills/<b>animate-expo</b>
+
+  updated, 7 changes</pre>
+  </article>
+  <article class="tile stone cell">
+    <div><h3>Retired skills say so</h3><p>When an author drops a skill or folds it into another, you hear about it. Your copy keeps working.</p></div>
+    <pre data-ui class="frag"><b>review-animations</b>
+  now part of improve-animations
+<b>animate</b>
+  removed from its repo</pre>
+  </article>
+  <article class="tile stone cell flip">
+    <div><h3>You will not feel it</h3><p>The hook hands the work to the background and gets out of the way. New text is picked up without a restart.</p></div>
+    <p class="figure" data-ui>26<small>ms</small></p>
+  </article>
+</section>
+
+<section class="commands" id="commands" aria-labelledby="commands-title">
+  <div class="tile night commands__title">
+    <h2 id="commands-title">commands</h2>
+    <p>Put <code>npx github:bhnsadhu/</code> in front, or just type <code>lockstep</code> if turning it on said you can.</p>
+  </div>
+  <div class="commands__bars">
+    <details class="tile stone" name="command" open><summary>lockstep</summary><p>See how far behind each skill is. It only looks. Add <code>--json</code> for scripts.</p><pre data-ui>$ lockstep
+
+<b>18 of your 24 skills from git are behind</b>
+
+Can update by themselves
+  improve-animations    8 behind
+  animate-expo          7 behind
+  emil-design-eng       7 behind
+  …
+
+Up to date: frogit</pre></details>
+    <details class="tile stone" name="command"><summary>lockstep on</summary><p>Keep skills updated from now on. It adds a small hook to Claude Code and Codex, whichever you have, and brings everything up to date.</p><pre data-ui>$ lockstep on
+
+<b>Lockstep is on for Claude Code.</b> It checks when
+a session starts and keeps an eye out while you work.
+
+<b>Updated 13 skills</b>
+  improve-animations    8 changes
+  animate-expo          7 changes
+  …
+
+<b>5 updates wait for you</b></pre></details>
+    <details class="tile stone" name="command"><summary>lockstep review</summary><p>Go through the updates that wait. You see why each one waited and every line it changes, then apply it, skip it, or trust the repo.</p><pre data-ui>$ lockstep review
+
+<b>apple-design</b>  27 changes from dickwu/apple-design-skill
+
+It waits because it
+· changes code: scripts/pull-hig.mjs
+· adds code: evals/run_evals.py and 12 more
+
+d  diff
+a  apply
+t  apply, and stop asking about this repo
+s  skip this version
+l  later</pre></details>
+    <details class="tile stone" name="command"><summary>lockstep undo</summary><p>Put a skill back the way it was. It stays like that until you unpin it.</p><pre data-ui>$ lockstep undo break-ui
+
+<b>break-ui is back the way it was before the update today.</b>
+It stays like this. To follow its author again:
+lockstep unpin break-ui</pre></details>
+    <details class="tile stone" name="command"><summary>lockstep log</summary><p>What changed and when, in the authors’ words.</p><pre data-ui>$ lockstep log
+
+  today  write-swift           2 changes
+  today  reverse-api-engineer  7 changes
+  today  prototype             5 changes
+  today  pick-ui-library       4 changes
+  today  find-skills           3 changes
+  …</pre></details>
+    <details class="tile stone" name="command"><summary>lockstep update</summary><p>Do it now instead of at the next session. Name a skill to update just that one.</p><pre data-ui>$ lockstep update find-skills
+
+<b>Updated 1 skill</b>
+  find-skills  3 changes</pre></details>
+    <details class="tile stone" name="command"><summary>lockstep pin</summary><p>Leave a skill alone. <code>unpin</code> follows its author again.</p><pre data-ui>$ lockstep pin frogit
+
+<b>frogit is pinned.</b>
+Lockstep leaves it alone until you unpin it.</pre></details>
+    <details class="tile stone" name="command"><summary>lockstep trust</summary><p>Let one repo’s updates through without asking, code included. <code>untrust</code> takes it back.</p><pre data-ui>$ lockstep trust pbakaus/impeccable
+
+Updates from <b>pbakaus/impeccable</b> now go
+through without asking. Hidden characters still
+stop one.</pre></details>
+    <details class="tile stone" name="command"><summary>lockstep follow</summary><p>Say which repo a skill came from, when it could not tell. It checks that you are right before it believes you.</p><pre data-ui>$ lockstep follow unslop vercel-labs/skills
+
+Nothing in vercel-labs/skills looks like your unslop,
+now or in its history.</pre></details>
+    <details class="tile stone" name="command"><summary>lockstep off</summary><p>Stop. The hooks are gone and your skills stay exactly as they are.</p><pre data-ui>$ lockstep off
+
+<b>Lockstep is off.</b>
+Your skills stay exactly as they are.</pre></details>
+  </div>
+</section>
+
+<section class="questions" id="questions" aria-labelledby="questions-title">
+  <div class="tile paper questions__board">
+    <h2 id="questions-title">Questions</h2>
+    <div class="qa is-open"><h3><button type="button" aria-expanded="true">Isn’t there already an update command?</button></h3>
+      <p>There is, and it is good. <code>npx skills update</code> brings up to date what it installed itself, when you remember to run it, and writes over your edits. Lockstep runs by itself, also follows skills you copied by hand, and merges.</p></div>
+    <div class="qa"><h3><button type="button" aria-expanded="false">Can a bad update still get through?</button></h3>
+      <p>Yes, if it is only words. Lockstep does not judge what text says. It stops new code, new permissions, new downloads and hidden characters, tells you what changed, and takes it back with one command.</p></div>
+    <div class="qa"><h3><button type="button" aria-expanded="false">What leaves my computer?</button></h3>
+      <p>Ordinary git requests to the repos your skills came from, and to Lockstep’s own for new versions. There is no account, no server and no tracking.</p></div>
+    <div class="qa"><h3><button type="button" aria-expanded="false">What about plugins?</button></h3>
+      <p>Claude Code has its own updater for those, which you switch on for each marketplace. Lockstep looks after skill folders, which nothing else does.</p></div>
+    <div class="qa"><h3><button type="button" aria-expanded="false">What does it need?</button></h3>
+      <p>Git, and Node 20 or newer. It is tested on macOS, Linux and Windows, and installs nothing else.</p></div>
+    <div class="qa"><h3><button type="button" aria-expanded="false">How do I get rid of it?</button></h3>
+      <p>Run <code>lockstep off</code> and delete the <code>.lockstep</code> folder in your home folder. Nothing of it is left behind.</p></div>
+  </div>
+</section>
+
+<section class="start" id="start" aria-labelledby="start-title">
+  <div class="tile photo start__side" aria-hidden="true"><div class="horse runs"></div></div>
+  <div class="tile green start__main">
+    <h2 id="start-title">Turn it on once</h2>
+    <p>Free and open source. Your skills update from here on, and you can turn it off just as fast.</p>
+    <div class="copy" data-ui>
+      <code id="on">npx github:bhnsadhu/lockstep on</code>
+      <button type="button" class="button" data-copy="on">Copy command</button>
+    </div>
+  </div>
+  <div class="tile photo start__side" aria-hidden="true"><div class="horse runs"></div></div>
+</section>
+</main>
+
+<footer class="foot">
+  <p class="foot__word" aria-hidden="true"><span>l</span><span>o</span><span>c</span><span>k</span><span>s</span><span>t</span><span>e</span><span>p</span></p>
+  <div class="tile paper foot__links">
+    <ul>
+      <li><a href="https://github.com/bhnsadhu/lockstep">Source on GitHub</a></li>
+      <li><a href="https://github.com/bhnsadhu/lockstep/issues">Report a problem</a></li>
+      <li><a href="https://github.com/bhnsadhu/lockstep/blob/main/study/results.json">The numbers behind this page</a></li>
+      <li><a href="https://github.com/bhnsadhu/lockstep/blob/main/LICENSE">MIT licence</a></li>
+    </ul>
+    <p>Photographs by Eadweard Muybridge, <a href="https://commons.wikimedia.org/wiki/File:Eadweard_Muybridge,_Animal_Locomotion,_Plate_626,_1887,_NGA_136536.jpg">Animal Locomotion, plate 626</a>, 1887. National Gallery of Art, free of copyright (CC0).</p>
+  </div>
+</footer>
+</body>
+</html>

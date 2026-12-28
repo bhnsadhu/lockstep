@@ -1,0 +1,18 @@
+# Lockstep
+
+> Keeps the skills you installed from GitHub up to date with their authors, while you work in Claude Code or Codex. Local edits are merged, and an update that adds code, downloads, permissions or hidden text waits until a person has read it.
+
+Free, open source (MIT), one command, no dependencies. Needs git and Node 20 or newer. Runs on macOS, Linux and Windows.
+
+## Commands
+
+- `npx github:bhnsadhu/lockstep`: see how far behind each installed skill is. Read-only.
+- `npx github:bhnsadhu/lockstep on`: keep skills updated from now on.
+- `npx github:bhnsadhu/lockstep review`: go through the updates that wait. Needs a person at a terminal.
+- `npx github:bhnsadhu/lockstep undo <skill>`: put a skill back the way it was.
+- `npx github:bhnsadhu/lockstep off`: stop. Skills stay as they are.
+
+## Links
+
+- [Source and full documentation](https://github.com/bhnsadhu/lockstep)
+- [Report a problem](https://github.com/bhnsadhu/lockstep/issues)

@@ -1,0 +1,24 @@
+# Crawlers that train on pages or copy them in bulk: not here.
+User-agent: GPTBot
+User-agent: meta-externalagent
+User-agent: meta-webindexer
+User-agent: FacebookBot
+User-agent: CCBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Bytespider
+User-agent: Amazonbot
+User-agent: Applebot-Extended
+User-agent: Google-Extended
+User-agent: cohere-ai
+User-agent: Diffbot
+User-agent: ImagesiftBot
+User-agent: omgili
+Disallow: /
+
+# Everyone else: the page yes, query-string variants of it no.
+User-agent: *
+Allow: /
+Disallow: /*?
+
+Sitemap: https://lockstep.bhanusadhu.com/sitemap.xml
