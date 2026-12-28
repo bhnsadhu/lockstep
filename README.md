@@ -4,9 +4,16 @@
 
 **[Try it → lockstep.bhanusadhu.com](https://lockstep.bhanusadhu.com)** · free and open source, no account
 
+See how far behind your skills are. This touches none of them:
+
 ```bash
-npx github:bhnsadhu/lockstep       # see how far behind your skills are, touches none of them
-npx github:bhnsadhu/lockstep on    # keep them updated from now on
+npx github:bhnsadhu/lockstep
+```
+
+Keep them updated from now on:
+
+```bash
+npx github:bhnsadhu/lockstep on
 ```
 
 ![A dark terminal. The first command shows that 8 of 9 skills are behind. Turning Lockstep on updates six of them and keeps two waiting. A line is added to one skill by hand. The next morning Claude Code opens with a note that four skills were updated and the added line was kept.](docs/screenshots/demo.gif)
@@ -64,21 +71,31 @@ Turning it on also installs the short `lockstep` command if `~/.local/bin` is on
 flowchart TD
   subgraph session["Your session"]
     direction LR
-    a["Session starts, or<br/>you send a prompt"] --> b["Hook reads a few<br/>small files"] --> c["Tells you the news,<br/>starts a check if due"]
+    a["Session starts or prompt sent"] --> b["Hook reads a few small files"] --> c["Tells the news, starts a check"]
   end
   subgraph check["Background check"]
     direction LR
-    d["Ask each repo for<br/>its newest commit"] --> e["If it moved, fetch history<br/>without file contents"] --> f["Match your files to<br/>one past version"]
+    d["Ask each repo for its newest commit"] --> e["Fetch history, no file contents"] --> f["Match your files to a version"]
   end
   subgraph decide["Decide"]
     direction LR
-    g["Compare original,<br/>yours and theirs"] --> h["Merge in<br/>your edits"] --> i{"Only<br/>words?"}
+    g["Compare original, yours, theirs"] --> h["Merge in your edits"] --> i(["Only words?"])
   end
   subgraph act["Act"]
     direction LR
-    j["Yes: back up, write,<br/>leave a note for the hook"] ~~~ k["No: wait for<br/>lockstep review"]
+    j["Yes: back up, write, leave news"] ~~~ k["No: wait for lockstep review"]
   end
   session --> check --> decide --> act
+  classDef step fill:#57606a,stroke:#57606a,color:#ffffff
+  classDef go fill:#0f7d45,stroke:#0f7d45,color:#ffffff
+  classDef hold fill:#e6bd77,stroke:#e6bd77,color:#1f1b18
+  class a,b,c,d,e,f,g,h,i step
+  class j go
+  class k hold
+  style session fill:none,stroke:#8b949e
+  style check fill:none,stroke:#8b949e
+  style decide fill:none,stroke:#8b949e
+  style act fill:none,stroke:#8b949e
 ```
 
 Everything runs on your machine, as plain Node and the git you already have. Lockstep keeps its own files in `~/.lockstep`, about 20 MB for 8 repos: their histories, the versions it replaced and the news it has not told you yet.
@@ -140,30 +157,31 @@ Replaying 90 days of history, with one skill from each of the 100 most installed
 ## Run it locally
 
 ```bash
-git clone https://github.com/bhnsadhu/lockstep.git && cd lockstep
-npm test                          # 76 tests, offline, nothing to install
-node src/cli.mjs                  # look at your own skills, touches none of them
-node study/replay.mjs             # replay 90 days of updates, needs the network
-python3 -m http.server -d site    # the website, on localhost:8000
+git clone https://github.com/bhnsadhu/lockstep.git
+cd lockstep
+npm test                          # 76 tests, offline
+node src/cli.mjs                  # look at your own skills
+node study/replay.mjs             # replay 90 days of updates
+python3 -m http.server -d site    # the website
 ```
 
-There are no keys or environment variables to set. Every push to `main` runs the tests and deploys `site/`.
+There is nothing to install and there are no keys to set. Every push to `main` runs the tests and deploys `site/`.
 
 ## Project structure
 
 ```
-src/cli.mjs          the commands
-src/hook.mjs         runs at session start and with each prompt
-src/background.mjs   the check that runs behind the session
-src/run.mjs          one pass over every skill: trace, compare, decide, apply
-src/trace.mjs        which repo, folder and version a skill came from
-src/git.mjs          repo history without the file contents
-src/plan.mjs         the three-way merge
-src/gate.mjs         what counts as a new power
-src/apply.mjs        backup, write, undo
-test/                real git repos on disk, served the way GitHub serves them
-study/               the 90-day replay and its results
-site/                lockstep.bhanusadhu.com
+src/cli.mjs         the commands
+src/hook.mjs        runs at session start and with each prompt
+src/background.mjs  the check that runs behind the session
+src/run.mjs         one pass over every skill
+src/trace.mjs       which repo, folder and version it is
+src/git.mjs         repo history without the file contents
+src/plan.mjs        the three-way merge
+src/gate.mjs        what counts as a new power
+src/apply.mjs       backup, write, undo
+test/               real git repos, served like GitHub does
+study/              the 90-day replay and its results
+site/               lockstep.bhanusadhu.com
 ```
 
 ## What's next
