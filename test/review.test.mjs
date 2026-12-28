@@ -5,7 +5,7 @@ import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { install, newHome, skillMd, skillsLock, upstream } from './fixture.mjs';
 import { lockstepHome } from '../src/paths.mjs';
-import { reviewAll } from '../src/review.mjs';
+import { diffOf, reviewAll } from '../src/review.mjs';
 import { check } from '../src/run.mjs';
 import { loadState } from '../src/state.mjs';
 
@@ -37,6 +37,23 @@ function scene(name) {
   repo.commit({ ...under('one', files('one', 2)), ...under('two', files('two', 2)) });
   return { home, repo };
 }
+
+test('files that can run are listed first, and each one by its own name', async () => {
+  const home = newHome();
+  const dir = install(home, 'kit', { 'SKILL.md': 'one\n', 'old.md': 'gone\n', 'z/run.py': '1\n' });
+  const plan = {
+    writes: [['SKILL.md', 'two\n'], ['a new one.md', 'new\n'], ['z/run.py', '2\n3\n']].map(([path, text]) => ({ path, bytes: Buffer.from(text) })),
+    deletes: [{ path: 'old.md' }],
+  };
+  const { files, patch } = await diffOf({ copy: { dir }, plan });
+  assert.deepEqual(files.map(({ path, plus, minus, gone, code }) => [path, `+${plus} -${minus}`, gone, code]), [
+    ['z/run.py', '+2 -1', false, true],
+    ['SKILL.md', '+1 -1', false, false],
+    ['a new one.md', '+1 -0', false, false],
+    ['old.md', '+0 -1', true, false],
+  ]);
+  assert.match(patch, /^-one$/m);
+});
 
 test('one answer covers a skill in every tool that has it', async () => {
   const { home } = scene('review/apply');

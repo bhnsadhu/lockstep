@@ -22,6 +22,14 @@ test('a command moves to the next line whole', () => {
   ]);
 });
 
+test('a point in a list lines up with its first word', () => {
+  const line = '  \x1b[33m·\x1b[0m changes code: scripts/impeccable, scripts/impeccable.cmd and scripts/live-browser.js';
+  assert.deepEqual(plain(fold(line, 80)).split('\n'), [
+    '  · changes code: scripts/impeccable, scripts/impeccable.cmd and',
+    '    scripts/live-browser.js',
+  ]);
+});
+
 test('nothing changes when it fits, when the width is unknown, or when a word is too long to break', () => {
   assert.equal(fold('  short\n\n    also  short', 80), '  short\n\n    also  short');
   assert.equal(fold('x '.repeat(90), undefined), 'x '.repeat(90));

@@ -16,13 +16,13 @@ export const cyan = paint('36');
 const PAINTED = /\x1b\[[0-9;]*m/g;
 const seen = text => text.replace(PAINTED, '').length;
 
-// Breaks lines that are wider than the window between words, and keeps their
-// indent. A part set off by two spaces, such as a command, moves down whole.
+// Breaks lines that are wider than the window between words, and keeps them
+// lined up. A part set off by two spaces, such as a command, moves down whole.
 export function fold(text, room) {
   if (!(room >= 40)) return text;
   return text.split('\n').map(line => {
     if (seen(line) <= room) return line;
-    const [start] = /^(?:\x1b\[[0-9;]*m| )*/.exec(line);
+    const [start] = /^(?:\x1b\[[0-9;]*m| )*(?:·(?:\x1b\[[0-9;]*m)* )?/.exec(line);
     const indent = ' '.repeat(seen(start));
     const lines = [start];
     let used = seen(start);

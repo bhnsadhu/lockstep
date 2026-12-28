@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
+import { canRun } from './gate.mjs';
 import { git, repoLabel } from './git.mjs';
 import { commandName } from './install.mjs';
 import { check } from './run.mjs';
@@ -13,9 +14,23 @@ import { clean, plural, short } from './text.mjs';
 const compareUrl = ({ source, from, tip }) =>
   (/^https:\/\/github\.com\//.test(source.url) && from ? `${source.url}/compare/${from.slice(0, 12)}...${tip.slice(0, 12)}` : source.url);
 
-// The change as a diff. Names and contents come from someone else's repo, so
+// Reads `git diff --numstat -z`: two counts, then the old name and the new one.
+function changedFiles(text) {
+  const tokens = text.split('\0');
+  const files = [];
+  for (let i = 0; i + 2 < tokens.length; i += 3) {
+    const [plus, minus] = tokens[i].split('\t');
+    const [before, after] = [tokens[i + 1], tokens[i + 2]];
+    const gone = after === '/dev/null';
+    files.push({ path: (gone ? before : after).slice(2), plus, minus, gone });
+  }
+  return files;
+}
+
+// The change as a diff, and its files with the ones that can run on top: they
+// are why it waits. Names and contents come from someone else's repo, so
 // everything is cleaned before it can reach the terminal.
-async function diffOf({ copy, plan }) {
+export async function diffOf({ copy, plan }) {
   const dir = mkdtempSync(join(tmpdir(), 'lockstep-diff-'));
   try {
     const put = (side, path, bytes) => {
@@ -33,11 +48,9 @@ async function diffOf({ copy, plan }) {
     }
     for (const { path, bytes } of plan.writes) put('b', path, bytes);
     const run = args => git(['diff', '--no-index', '--no-ext-diff', '--no-textconv', '--no-color', ...args, 'a', 'b'], { cwd: dir, okCodes: [0, 1] });
-    const [{ text: patch }, { text: counts }] = await Promise.all([run([]), run(['--numstat'])]);
-    const files = counts.trim().split('\n').filter(Boolean).map(line => {
-      const [plus, minus, ...path] = line.split('\t');
-      return { path: clean(path.join('\t')).replace(/\{?(?:a|b|\/dev\/null) => (?:a|b|\/dev\/null)\}?\//, '').replace(/^[ab]\//, ''), plus, minus };
-    });
+    const [{ text: patch }, { text: counts }] = await Promise.all([run([]), run(['--numstat', '-z'])]);
+    const code = new Set(plan.writes.filter(({ path, bytes }) => canRun(path, bytes)).map(({ path }) => path));
+    const files = changedFiles(counts).map(file => ({ ...file, code: code.has(file.path) })).sort((a, b) => b.code - a.code);
     return { patch, files };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -68,8 +81,8 @@ async function show(result, files) {
   }
   if (files.length) {
     say();
-    say(table(files.slice(0, 12).map(({ path, plus, minus }) => [
-      { text: short(path, 60) }, { text: plus === '-' ? 'binary' : `+${plus} -${minus}`, color: dim },
+    say(table(files.slice(0, 12).map(({ path, plus, minus, gone, code }) => [
+      { text: short(path, 60) }, { text: gone ? 'deleted' : plus === '-' ? 'binary' : `+${plus} -${minus}`, color: dim }, { text: code ? 'code' : '', color: yellow },
     ])));
     if (files.length > 12) say(dim(`  and ${plural(files.length - 12, 'more file')}`));
   }
