@@ -269,7 +269,7 @@ legend { padding: 0; margin-bottom: 0.75rem; font-weight: 600; }
 .foot__links p { max-width: 56ch; color: var(--muted); font-size: var(--step-small); }
 
 @media (min-width: 1000px) {
-  .commands__bars pre { position: absolute; left: 0; right: calc(50% + var(--gap) / 2); top: calc(var(--pad) + 8.4vw + 2.25rem); bottom: max(7rem, 10.5rem - 4vw); padding: 0 var(--pad); font-size: clamp(0.8125rem, 0.6rem + 0.3vw, 0.9375rem); line-height: 1.6; }
+  .commands__bars pre { position: absolute; left: 0; right: calc(50% + var(--gap) / 2); top: calc(var(--pad) + 8.4vw + 2rem); bottom: max(6.75rem, 10.25rem - 4vw); padding: 0.25rem var(--pad); font-size: clamp(0.8125rem, 0.6rem + 0.3vw, 0.9375rem); line-height: 1.6; }
   .js .qa p { position: absolute; left: calc(50% + var(--gap)); right: var(--pad); top: calc(var(--pad) * 1.4 + var(--step-head) + 3.5rem); font-size: var(--step-lead); line-height: 1.4; max-width: 34em; opacity: 0; visibility: hidden; transition: opacity 150ms ease; }
   .js .qa.is-open p { opacity: 1; visibility: visible; }
 }
