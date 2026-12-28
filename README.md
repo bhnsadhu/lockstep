@@ -33,7 +33,7 @@ Of 94 popular skills, **64 changed within 90 days**. On the laptop Lockstep was 
 ## How it works
 
 1. **Look.** One command finds every skill you have from git, works out which version it is, and counts the updates since. Your skills are only read.
-2. **Turn it on.** This adds a small hook to Claude Code and Codex, whichever you have. It checks in the background when a session starts, and about once an hour while you work. Codex asks you to trust the hook once, under `/hooks`.
+2. **Turn it on.** This adds a small hook to Claude Code and Codex, whichever you have. It checks in the background when a session starts, and about once an hour while you work. Codex asks about new hooks the next time it starts, so trust the two from Lockstep there.
 3. **Words go in.** An update that only changes text applies itself. If you edited the skill, the author's changes go in around your lines.
 4. **New powers wait.** An update stops if it adds or changes code, asks for a new package or permission, contacts a new address or hides characters. `lockstep review` shows why, and every line.
 5. **You hear once.** The next prompt or session opens with a short note about what changed. If the agent had already read that skill, it is told to read it again.
@@ -108,9 +108,9 @@ Every repo it reads belongs to a stranger. Git runs with hooks off and over http
 
 Asking git to search history by hash downloaded files one at a time, and was **still running after 40 s** on a repo with 2,223 commits. Reading the whole listing once and searching it here takes **0.31 s**. From there [src/trace.mjs](src/trace.mjs) steps back one commit at a time until the files fit. An edited copy fits nothing exactly, so the closest version wins, and a tie goes to the one that needs the fewest changed lines.
 
-**New text in a conversation that already read the old one.** Every test passed, and the first live run still failed. The file on disk was new, the agent loaded the skill again, and it repeated the old answer, because Claude Code takes a moment to notice a changed file.
+**New text in a conversation that already read the old one.** Every test passed, and the first live run still failed. The file on disk was new, the agent loaded the skill again, and it repeated the old answer, because Claude Code keeps skills in memory and only looks at the files every two seconds.
 
-News now waits 1.5 s after the last write, and only names skills that conversation has read. After that, **3 of 3** live runs gave the new answer. See [src/background.mjs](src/background.mjs) and [src/hook.mjs](src/hook.mjs).
+Waiting 1.5 s before telling the agent seemed to fix it, with 3 of 3 live runs right. A real model spends a few seconds thinking, though, and that hid the rest of the delay. A stand-in model that answers at once got the old text every time. Measured that way, a change takes **about 4 s** to show, so news now waits 5 ([src/background.mjs](src/background.mjs)), and [test/live.mjs](test/live.mjs) repeats that conversation whenever the code changes.
 
 **What counts as a new power?** Too strict and people stop reading, too loose and it is decoration. Replaying real updates through [src/gate.mjs](src/gate.mjs) found the false alarms: a drawing that names `www.w3.org` looked like a new address, and swapping `npx` for `bunx` looked like a new package. Both are fixed. **864 of the 888** updates that would have waited really do add or change code.
 
@@ -118,7 +118,8 @@ News now waits 1.5 s after the last write, and only names skills that conversati
 
 ## Results
 
-- [**76 tests**](https://github.com/bhnsadhu/lockstep/actions/workflows/test.yml) pass in about 10 s, offline, on macOS, Linux and Windows. They build real git repos that serve partial downloads the way GitHub does. They check that an update equals the author's folder byte for byte, that a failure halfway puts every file back, and that an approval covers only the version you were shown.
+- [**77 tests**](https://github.com/bhnsadhu/lockstep/actions/workflows/test.yml) take about 12 s, offline, and pass on macOS, Linux and Windows. They build real git repos that serve partial downloads the way GitHub does. They check that an update equals the author's folder byte for byte, that a failure halfway puts every file back, and that an approval covers only the version you were shown.
+- [**6 of 6 live runs**](https://github.com/bhnsadhu/lockstep/actions/workflows/live.yml) pass: the real Claude Code and the real Codex, each on macOS, Linux and Windows, with a stand-in for the model. The author pushes a change in the middle of the conversation. It has to reach the disk, the model has to be told, and in Claude Code loading the skill again has to give the new text.
 - **25 of 25** folders updated from GitHub matched a plain `git clone` exactly, and the other **29** were not touched. That was a copy of a real setup, with 54 skill folders from 8 repos.
 - **5 of 24** skills in that setup had no install record. Lockstep found their repos through links in their own files and confirmed them by content.
 - **0.7 s** for a look when nothing has moved. The hook takes **under 30 ms**, about 5 of them its own and the rest Node starting.
@@ -132,13 +133,13 @@ Replaying 90 days of history, with one skill from each of the 100 most installed
 | Went straight in | 736 (45%) | 669 (61%) |
 | Would have waited | 888 (55%) | 436 (39%) |
 
-**Not measured yet:** a live session in Codex, and Claude Code on Windows. Both are covered by tests only. Nobody else has used it yet, so whether the waiting feels right is still an open question.
+**Not measured yet:** how Codex behaves with a real model, since only the stand-in has answered it so far. Nobody else has used Lockstep yet either, so whether the waiting feels right is still an open question.
 
 ## How it was built
 
 1. **Find the version.** Matching a folder to a point in its author's history came first, because everything else depends on it.
 2. **Update without breaking anything.** Merge, gate, backup, undo and the two hooks, with the tests running on three systems from that version on.
-3. **Try it for real.** The live session above failed where the tests had passed, which changed when and how news is told.
+3. **Try it for real.** The live session above failed where the tests had passed, which changed when and how news is told. Running both tools on all three systems then showed that the wait was still too short, and that the Windows hook did not work in PowerShell.
 4. **Ask once.** The same skill in Claude Code and Codex asked the same question twice. One answer now covers every copy.
 5. **Replay other people's updates.** Ninety days of real history showed what the gate would do before anyone had to live with it.
 6. **Film it.** Recording the demo exposed what no test had: lines cut in the middle of a word, a start notice that read like a log, and a review that hid the code files under "20 more files". All three were fixed before the recording was kept.
@@ -159,7 +160,8 @@ Replaying 90 days of history, with one skill from each of the 100 most installed
 ```bash
 git clone https://github.com/bhnsadhu/lockstep.git
 cd lockstep
-npm test                          # 76 tests, offline
+npm test                          # 77 tests, offline
+npm run live                      # needs claude and codex, uses no account
 node src/cli.mjs                  # look at your own skills
 node study/replay.mjs             # replay 90 days of updates
 python3 -m http.server -d site    # the website
@@ -179,7 +181,7 @@ src/git.mjs         repo history without the file contents
 src/plan.mjs        the three-way merge
 src/gate.mjs        what counts as a new power
 src/apply.mjs       backup, write, undo
-test/               real git repos, served like GitHub does
+test/               real git repos served like GitHub does, and the live run
 study/              the 90-day replay and its results
 site/               lockstep.bhanusadhu.com
 ```
@@ -195,7 +197,7 @@ Known limits:
 
 Next:
 
-- Live runs in Codex and on Windows.
+- A live run in Codex with a real model.
 - An npm package, for a shorter command.
 - A count of undos and skips in `lockstep log`, kept on your machine, to show whether the gate asks too much.
 

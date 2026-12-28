@@ -34,3 +34,5 @@ jobs:
       - run: npm install --global @anthropic-ai/claude-code @openai/codex
       - run: claude --version && codex --version
       - run: npm run live
+      # The command from the README, downloaded the way everyone gets it.
+      - run: npx --yes github:${{ github.repository }}#${{ github.sha }}
