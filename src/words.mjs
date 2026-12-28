@@ -23,15 +23,15 @@ export function summary(notices, command = 'lockstep') {
   if (updated.length === 1) {
     const [item] = updated;
     const log = (item.log ?? []).slice(0, 3).map(title => short(title, 60)).join(' · ');
-    lines.push(`Updated ${item.name} (${item.behind ? plural(item.behind, 'change') : 'latest version'}${edits(item)})${log ? `: ${log}` : ''}`);
+    lines.push(`Lockstep updated ${item.name} (${item.behind ? plural(item.behind, 'change') : 'latest version'}${edits(item)})${log ? `: ${log}` : ''}`);
   } else if (updated.length) {
-    lines.push(`Updated ${plural(updated.length, 'skill')}: ${names(updated.map(item => item.name + (item.kept?.length ? ' (your edits kept)' : '')), 6)}`);
+    lines.push(`Lockstep updated ${plural(updated.length, 'skill')}: ${names(updated.map(item => item.name + (item.kept?.length ? ' (your edits kept)' : '')), 6)}`);
   }
   const waiting = [...of('held'), ...of('conflict')];
-  if (waiting.length === 1) lines.push(`An update for ${waiting[0].name} is waiting for you: ${why(waiting[0])}. Run ${command} review`);
-  else if (waiting.length) lines.push(`${waiting.length} updates are waiting for you: ${names(waiting.map(({ name }) => name), 6)}. Run ${command} review`);
+  if (waiting.length === 1) lines.push(`An update to the ${waiting[0].name} skill is waiting for you: ${why(waiting[0])}. Run ${command} review`);
+  else if (waiting.length) lines.push(`${waiting.length} skill updates are waiting for you: ${names(waiting.map(({ name }) => name), 6)}. Run ${command} review`);
   for (const { name, into } of of('retired').slice(0, 3)) {
-    lines.push(`${name} was ${into ? `made part of ${into}` : 'removed'} by its author. Your copy still works`);
+    lines.push(`The ${name} skill was ${into ? `made part of ${into}` : 'removed'} by its author. Your copy still works`);
   }
   for (const { version } of of('self')) lines.push(`Lockstep ${version} is out. Get it with: npx github:bhnsadhu/lockstep on`);
   return lines;

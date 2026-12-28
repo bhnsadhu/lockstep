@@ -56,7 +56,7 @@ function main() {
   const news = unheard(home, session, starting);
   const lines = summary(news, command(home));
   if (!lines.length) return;
-  const output = { systemMessage: ['Lockstep', ...lines].join('\n  ') };
+  const output = { systemMessage: lines.join('\n') };
   const note = forAgent(news, reader(transcript, process.argv[2]));
   if (note) output.hookSpecificOutput = { hookEventName: event, additionalContext: note };
   process.stdout.write(JSON.stringify(output));
