@@ -176,6 +176,28 @@ test('the installed hook runs as written, even after node moves or Lockstep is d
   assert.deepEqual([gone.status, gone.stdout, gone.stderr], [0, '', '']);
 });
 
+// Claude Code starts the program itself. Codex uses the person's shell, which
+// is PowerShell or cmd, and adds the same text around the hook as this does.
+test('the installed hooks run as written on Windows', { skip: !windows }, () => {
+  const home = newHome();
+  const at = lockstepHome(home);
+  write(home, { '.codex/config.toml': '' });
+  turnOn({ user: home, home: at });
+  markChecked(at);
+  const input = JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'a', source: 'startup' });
+  const works = (program, args, options) => {
+    tell(at, [{ kind: 'updated', name: 'kit', behind: 1, log: [] }]);
+    const { status, stdout, stderr } = spawnSync(program, args, { input, encoding: 'utf8', env: env(home), ...options });
+    assert.deepEqual([status, stderr], [0, ''], program);
+    assert.match(stdout, /Lockstep updated kit/, program);
+  };
+  const { command, args } = settings(home).hooks.SessionStart[0].hooks[0];
+  works(command, args);
+  const { commandWindows } = JSON.parse(readFileSync(join(home, '.codex', 'hooks.json'), 'utf8')).hooks.SessionStart[0].hooks[0];
+  works('powershell.exe', ['-NoProfile', '-Command', `${commandWindows}\nif ($?) { exit 0 }\nif ($LASTEXITCODE) { exit $LASTEXITCODE }\nexit 1`]);
+  works('cmd.exe', ['/C', `"${commandWindows}"`], { windowsVerbatimArguments: true });
+});
+
 test('the commands work together', () => {
   const home = newHome();
   const repo = upstream('hook/cli', { 'skills/kit/SKILL.md': skillMd('kit', 'One'), 'skills/tool/SKILL.md': skillMd('tool', 'One'), 'skills/tool/run.py': '1' });
@@ -198,7 +220,7 @@ test('the commands work together', () => {
   assert.match(on.stdout, /tool\s+1 behind\s+changes code: run\.py/);
   assert.equal(skill(), skillMd('kit', 'Two'));
   const shim = join(home, '.local', 'bin', windows ? 'lockstep.cmd' : 'lockstep');
-  assert.match(execFileSync(shim, ['log'], { encoding: 'utf8', env: env(home), shell: windows }), /kit\s+1 change/);
+  assert.match(execFileSync(windows ? `"${shim}"` : shim, ['log'], { encoding: 'utf8', env: env(home), shell: windows }), /kit\s+1 change/);
 
   assert.match(cli(home, 'review').stdout, /These need a person/, 'an agent cannot approve code');
   const trust = cli(home, 'trust', 'hook/cli');

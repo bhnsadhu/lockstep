@@ -109,7 +109,7 @@ async function on() {
     return;
   }
   say(`\n  ${green('Lockstep is on')} for ${names(tools.map(({ name }) => name))}. It checks when a session starts and keeps an eye out while you work.`);
-  if (tools.some(({ id, added }) => id === 'codex' && added)) say(dim('  Codex asks about new hooks once. Type /hooks there and trust the two from Lockstep.'));
+  if (tools.some(({ id, added }) => id === 'codex' && added)) say(dim('  Codex asks about new hooks the next time it starts. Trust the two from Lockstep.'));
   const shown = await update();
   if (shown.some(({ status }) => status === 'updated')) say(dim(`  Any of these can go back:  ${command} undo <skill>\n`));
 }

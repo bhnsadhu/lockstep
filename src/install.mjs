@@ -22,11 +22,13 @@ const quoted = text => `'${text.replaceAll("'", "'\\''")}'`;
 
 // Homebrew and nvm move node when they upgrade it, so the hook falls back to
 // whichever node is on the PATH. If Lockstep's folder is gone it does nothing.
+// Windows gets the plainest line there is: Codex may hand it to PowerShell or
+// to cmd, and a quoted program name only runs in one of them.
 function hookEntry(tool, home) {
   const script = join(home, 'app', 'src', 'hook.mjs');
-  if (windows && tool === 'claude') return { type: 'command', command: process.execPath, args: [script, tool], timeout: 10 };
+  if (windows && tool === 'claude') return { type: 'command', command: 'node', args: [script, tool], timeout: 10 };
   const command = `[ ! -f ${quoted(script)} ] || "$(command -v ${quoted(process.execPath)} || command -v node || echo true)" ${quoted(script)} ${tool} || true`;
-  return { type: 'command', command, ...(windows && { commandWindows: `"${process.execPath}" "${script}" ${tool}` }), timeout: 10 };
+  return { type: 'command', command, ...(windows && { commandWindows: `node "${script}" ${tool}` }), timeout: 10 };
 }
 
 const isOurs = home => entry => {
@@ -129,7 +131,7 @@ function addCommand(user, home) {
       mkdirSync(dirname(path), { recursive: true });
       accessSync(dirname(path), constants.W_OK);
       writeFileSync(path, windows
-        ? `@"${process.execPath}" "${cli}" %*\r\n`
+        ? `@node "${cli}" %*\r\n`
         : `#!/bin/sh\nexec "$(command -v ${quoted(process.execPath)} || command -v node)" ${quoted(cli)} "$@"\n`);
       chmodSync(path, 0o755);
       command = 'lockstep';

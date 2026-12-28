@@ -73,8 +73,9 @@ export function upstream(name, files = {}) {
 
 let homes = 0;
 
+// A space in the name, as in many a real one.
 export function newHome() {
-  const home = join(root, `home-${homes += 1}`);
+  const home = join(root, `home ${homes += 1}`);
   mkdirSync(join(home, '.claude', 'skills'), { recursive: true });
   mkdirSync(join(home, '.agents', 'skills'), { recursive: true });
   return home;
