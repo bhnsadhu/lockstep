@@ -161,7 +161,7 @@ Replaying 90 days of history, with one skill from each of the 100 most installed
 git clone https://github.com/bhnsadhu/lockstep.git
 cd lockstep
 npm test                          # 78 tests, offline
-npm run live                      # needs claude and codex, uses no account
+npm run live                      # needs claude and codex
 node src/cli.mjs                  # look at your own skills
 node study/replay.mjs             # replay 90 days of updates
 python3 -m http.server -d site    # the website
@@ -181,7 +181,7 @@ src/git.mjs         repo history without the file contents
 src/plan.mjs        the three-way merge
 src/gate.mjs        what counts as a new power
 src/apply.mjs       backup, write, undo
-test/               real git repos served like GitHub does, and the live run
+test/               real git repos, and the live run
 study/              the 90-day replay and its results
 site/               lockstep.bhanusadhu.com
 ```
