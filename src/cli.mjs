@@ -8,7 +8,7 @@ import { repoLabel, repoUrl } from './git.mjs';
 import { NPX, commandName, hookedTools, turnOff, turnOn } from './install.mjs';
 import { lockstepHome } from './paths.mjs';
 import { check } from './run.mjs';
-import { ago, bold, dim, green, overview, progress, red, say, table, updates, waitingTable, waits, yellow } from './screen.mjs';
+import { ago, bold, dim, fold, green, overview, progress, red, say, table, updates, waitingTable, waits, yellow } from './screen.mjs';
 import { loadState, markChecked, saveState, setTrust, withLock } from './state.mjs';
 import { names, plural, short } from './text.mjs';
 
@@ -21,7 +21,7 @@ class Problem extends Error {}
 const HELP = `
   ${bold('lockstep')} keeps your agent's skills in step with the repos they came from.
 
-  lockstep                      see how far behind each skill is (changes nothing)
+  lockstep                      see how far behind each skill is (read-only)
   lockstep on                   keep skills updated from now on
   lockstep off                  stop
 
@@ -31,7 +31,7 @@ const HELP = `
   lockstep undo [skill]         put a skill back the way it was
 
   lockstep pin <skill>          leave a skill alone (unpin to follow it again)
-  lockstep trust <owner/repo>   let a repo's updates through without asking (untrust)
+  lockstep trust <owner/repo>   update from a repo without asking (untrust)
   lockstep follow <skill> <owner/repo>   say where a skill came from
 
   Add --json to the first command for scripts.
@@ -69,7 +69,7 @@ const summaryOf = ({ name, status, behind, source, copy, reasons, conflicts, int
 
 async function showOverview({ json }) {
   const results = await look();
-  if (json) return say(JSON.stringify(results.map(summaryOf), null, 2));
+  if (json) return process.stdout.write(`${JSON.stringify(results.map(summaryOf), null, 2)}\n`);
   say(overview(results));
   const hooked = hookedTools(user, home);
   const command = commandName(home);
@@ -245,6 +245,7 @@ try {
   await main(process.argv.slice(2));
 } catch (error) {
   if (process.env.LOCKSTEP_DEBUG) throw error;
-  process.stderr.write(`\n  ${red(error instanceof Problem ? error.message : `Something went wrong: ${short(error.message, 200)}`)}\n\n`);
+  const told = red(error instanceof Problem ? error.message : `Something went wrong: ${short(error.message, 200)}`);
+  process.stderr.write(`\n${fold(`  ${told}`, process.stderr.columns)}\n\n`);
   process.exitCode = 1;
 }

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { git, repoLabel } from './git.mjs';
+import { commandName } from './install.mjs';
 import { check } from './run.mjs';
 import { loadState, saveState, setTrust } from './state.mjs';
 import { ago, bold, cyan, dim, green, red, say, table, yellow } from './screen.mjs';
@@ -51,7 +52,7 @@ const colored = patch => patch.split('\n').map(line => {
 
 function page(text) {
   const shown = process.platform !== 'win32' && spawnSync('less', ['-FRX'], { input: text, stdio: ['pipe', 'inherit', 'inherit'] });
-  if (!shown || shown.error) say(text);
+  if (!shown || shown.error) process.stdout.write(`${text}\n`);
 }
 
 async function show(result, files) {
@@ -141,7 +142,7 @@ export async function reviewAll({ user, home, waiting, from = process.stdin, to 
     for (const { copy, status } of done) if (status === 'updated' || status === 'current') updated.add(copy.dir);
     const finished = groups.filter(other => other.some(({ copy }) => only.has(copy.dir)) && isUpdated(other));
     finished.forEach(() => settle('applied'));
-    for (const name of new Set(finished.map(([{ name }]) => name))) say(green(`  Updated ${name}. Changed your mind? lockstep undo ${name}`));
+    for (const name of new Set(finished.map(([{ name }]) => name))) say(green(`  Updated ${name}. Changed your mind?  ${commandName(home)} undo ${name}`));
     const failed = done.find(({ copy, status }) => status === 'error' && dirs.includes(copy.dir));
     if (failed) say(red(`  ${failed.error}`));
     else if (!isUpdated(group)) say(yellow('  A newer version arrived while you were reading. Run the review again to see it.'));

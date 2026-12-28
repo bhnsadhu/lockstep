@@ -13,7 +13,36 @@ export const yellow = paint('33');
 export const red = paint('31');
 export const cyan = paint('36');
 
-export const say = (text = '') => stdout.write(`${text}\n`);
+const PAINTED = /\x1b\[[0-9;]*m/g;
+const seen = text => text.replace(PAINTED, '').length;
+
+// Breaks lines that are wider than the window between words, and keeps their
+// indent. A part set off by two spaces, such as a command, moves down whole.
+export function fold(text, room) {
+  if (!(room >= 40)) return text;
+  return text.split('\n').map(line => {
+    if (seen(line) <= room) return line;
+    const [start] = /^(?:\x1b\[[0-9;]*m| )*/.exec(line);
+    const indent = ' '.repeat(seen(start));
+    const lines = [start];
+    let used = seen(start);
+    for (const [, gap, part] of line.slice(start.length).matchAll(/( {2,}|^)((?:(?! {2}).)+)/g)) {
+      for (const [i, word] of (seen(part) <= room - indent.length ? [part] : part.split(' ')).entries()) {
+        const space = i ? ' ' : gap;
+        if (used > indent.length && used + space.length + seen(word) > room) {
+          lines.push(indent + word);
+          used = indent.length + seen(word);
+        } else {
+          lines[lines.length - 1] += space + word;
+          used += space.length + seen(word);
+        }
+      }
+    }
+    return lines.join('\n');
+  }).join('\n');
+}
+
+export const say = (text = '') => stdout.write(`${stdout.isTTY ? fold(String(text), stdout.columns) : text}\n`);
 const width = () => Math.max(60, Math.min(stdout.columns || 100, 120));
 
 // Columns as wide as their content, with the last one cut to fit the window.
