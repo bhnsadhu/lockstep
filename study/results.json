@@ -1,0 +1,991 @@
+{
+ "summary": {
+  "date": "2026-12-27",
+  "days": 90,
+  "skills": 94,
+  "changedInWindow": 64,
+  "changedIn30Days": 50,
+  "updates": 1624,
+  "held": 888,
+  "appliedByItself": 736,
+  "neverHeld": 32,
+  "rules": {
+   "code": 864,
+   "package": 27,
+   "address": 6,
+   "hook": 4,
+   "keys": 2,
+   "permission": 3,
+   "pipe": 1
+  },
+  "missing": 2,
+  "failed": 4
+ },
+ "rows": [
+  {
+   "source": "vercel-labs/skills",
+   "skill": "find-skills",
+   "installs": 4930143,
+   "updates": 3,
+   "last30": 3,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "vercel-labs/agent-browser",
+   "skill": "agent-browser",
+   "installs": 2273021,
+   "updates": 5,
+   "last30": 1,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "heygen-com/hyperframes",
+   "skill": "hyperframes-cli",
+   "installs": 2064782,
+   "error": "history too large to download in a minute"
+  },
+  {
+   "source": "mattpocock/skills",
+   "skill": "grill-me",
+   "installs": 1773998,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "anthropics/skills",
+   "skill": "frontend-design",
+   "installs": 1304102,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "remotion-dev/skills",
+   "skill": "remotion-best-practices",
+   "installs": 1181108,
+   "updates": 23,
+   "last30": 4,
+   "held": 2,
+   "rules": {
+    "code": 2,
+    "package": 1
+   }
+  },
+  {
+   "source": "vercel-labs/agent-skills",
+   "skill": "web-design-guidelines",
+   "installs": 1026720,
+   "updates": 1,
+   "last30": 0,
+   "held": 1,
+   "rules": {
+    "address": 1
+   }
+  },
+  {
+   "source": "microsoft/azure-skills",
+   "skill": "microsoft-foundry",
+   "installs": 955771,
+   "updates": 13,
+   "last30": 4,
+   "held": 3,
+   "rules": {
+    "code": 3,
+    "package": 1
+   }
+  },
+  {
+   "source": "leonxlnx/taste-skill",
+   "skill": "design-taste-frontend",
+   "installs": 937461,
+   "updates": 19,
+   "last30": 2,
+   "held": 14,
+   "rules": {
+    "code": 14,
+    "hook": 2,
+    "package": 2
+   }
+  },
+  {
+   "source": "juliusbrussee/caveman",
+   "skill": "caveman",
+   "installs": 697496,
+   "updates": 2,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "google/agents-cli",
+   "skill": "google-agents-cli-adk-code",
+   "installs": 663781,
+   "updates": 13,
+   "last30": 4,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "emilkowalski/skills",
+   "skill": "emil-design-eng",
+   "installs": 566090,
+   "updates": 7,
+   "last30": 5,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+   "skill": "ui-ux-pro-max",
+   "installs": 537142,
+   "updates": 59,
+   "last30": 37,
+   "held": 52,
+   "rules": {
+    "code": 52,
+    "address": 1,
+    "package": 1
+   }
+  },
+  {
+   "source": "supabase/agent-skills",
+   "skill": "supabase-postgres-best-practices",
+   "installs": 532474,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "larksuite/cli",
+   "skill": "lark-doc",
+   "installs": 532431,
+   "updates": 3,
+   "last30": 1,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "pbakaus/impeccable",
+   "skill": "impeccable",
+   "installs": 515404,
+   "updates": 160,
+   "last30": 9,
+   "held": 42,
+   "rules": {
+    "code": 41,
+    "package": 1,
+    "keys": 1
+   }
+  },
+  {
+   "source": "prisma/skills",
+   "skill": "prisma-client-api",
+   "installs": 501624,
+   "updates": 1,
+   "last30": 1,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "obra/superpowers",
+   "skill": "brainstorming",
+   "installs": 478977,
+   "updates": 4,
+   "last30": 1,
+   "held": 3,
+   "rules": {
+    "code": 3
+   }
+  },
+  {
+   "source": "stablyai/orca",
+   "skill": "orca-cli",
+   "installs": 372530,
+   "updates": 8,
+   "last30": 2,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "neondatabase/agent-skills",
+   "skill": "neon-postgres",
+   "installs": 345200,
+   "updates": 20,
+   "last30": 10,
+   "held": 2,
+   "rules": {
+    "package": 2
+   }
+  },
+  {
+   "source": "higgsfield-ai/skills",
+   "skill": "higgsfield-generate",
+   "installs": 319787,
+   "updates": 3,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "coreyhaines31/marketingskills",
+   "skill": "copywriting",
+   "installs": 301498,
+   "updates": 11,
+   "last30": 2,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "wind-alice/alicemarket",
+   "skill": "wind-mcp-skill",
+   "installs": 288876,
+   "updates": 1,
+   "last30": 1,
+   "held": 1,
+   "rules": {
+    "code": 1
+   }
+  },
+  {
+   "source": "shadcn/ui",
+   "skill": "shadcn",
+   "installs": 271099,
+   "updates": 4,
+   "last30": 2,
+   "held": 1,
+   "rules": {
+    "code": 1,
+    "package": 1
+   }
+  },
+  {
+   "source": "microsoft/playwright-cli",
+   "skill": "playwright-cli",
+   "installs": 252634,
+   "updates": 7,
+   "last30": 3,
+   "held": 1,
+   "rules": {
+    "permission": 1
+   }
+  },
+  {
+   "source": "sentry/dev",
+   "skill": "sentry-cli",
+   "installs": 230659,
+   "error": "fatal: repository 'https://github.com/sentry/dev/' not found"
+  },
+  {
+   "source": "tt-a1i/archify",
+   "skill": "archify",
+   "installs": 210626,
+   "updates": 25,
+   "last30": 6,
+   "held": 24,
+   "rules": {
+    "code": 24,
+    "keys": 1,
+    "package": 1
+   }
+  },
+  {
+   "source": "firebase/agent-skills",
+   "skill": "firebase-basics",
+   "installs": 204217,
+   "updates": 5,
+   "last30": 1,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "shadcn-ui/ui",
+   "skill": "shadcn",
+   "installs": 203111,
+   "updates": 4,
+   "last30": 2,
+   "held": 1,
+   "rules": {
+    "code": 1,
+    "package": 1
+   }
+  },
+  {
+   "source": "cloudflare/skills",
+   "skill": "cloudflare",
+   "installs": 201666,
+   "updates": 33,
+   "last30": 6,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "dietrichgebert/ponytail",
+   "skill": "ponytail",
+   "installs": 184478,
+   "updates": 3,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "nutlope/hallmark",
+   "skill": "hallmark",
+   "installs": 175976,
+   "updates": 21,
+   "last30": 0,
+   "held": 17,
+   "rules": {
+    "code": 17
+   }
+  },
+  {
+   "source": "liarjsdev/liarjs-skills",
+   "skill": "browser-fingerprint-audit",
+   "installs": 173576,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "cloudflare/security-audit-skill",
+   "skill": "security-audit",
+   "installs": 160911,
+   "updates": 33,
+   "last30": 33,
+   "held": 31,
+   "rules": {
+    "code": 31
+   }
+  },
+  {
+   "source": "convex/agent-skills",
+   "skill": "convex-create-component",
+   "installs": 153252,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "better-auth/skills",
+   "skill": "better-auth-best-practices",
+   "installs": 139065,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "arvindrk/extract-design-system",
+   "skill": "extract-design-system",
+   "installs": 133789,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "solana-foundation/solana-dev-skill",
+   "skill": "solana-dev",
+   "installs": 133066,
+   "updates": 17,
+   "last30": 6,
+   "held": 3,
+   "rules": {
+    "package": 3
+   }
+  },
+  {
+   "source": "mastra-ai/skills",
+   "skill": "mastra",
+   "installs": 129393,
+   "updates": 22,
+   "last30": 6,
+   "held": 6,
+   "rules": {
+    "code": 4,
+    "package": 2,
+    "address": 2
+   }
+  },
+  {
+   "source": "greensock/gsap-skills",
+   "skill": "gsap-core",
+   "installs": 128188,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "intellectronica/agent-skills",
+   "skill": "notion-api",
+   "installs": 127850,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "currents-dev/playwright-best-practices-skill",
+   "skill": "playwright-best-practices",
+   "installs": 125605,
+   "updates": 2,
+   "last30": 0,
+   "held": 1,
+   "rules": {
+    "package": 1
+   }
+  },
+  {
+   "source": "mcollina/skills",
+   "skill": "fastify-best-practices",
+   "installs": 125524,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "spillwavesolutions/design-doc-mermaid",
+   "skill": "design-doc-mermaid",
+   "installs": 124873,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "googlechrome/modern-web-guidance",
+   "skill": "modern-web-guidance",
+   "installs": 124166,
+   "updates": 13,
+   "last30": 3,
+   "held": 1,
+   "rules": {
+    "package": 1
+   }
+  },
+  {
+   "source": "2dmurali/review-loop-skill",
+   "skill": "review-loop",
+   "installs": 121060,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "nrwl/nx-ai-agents-config",
+   "skill": "nx-workspace",
+   "installs": 118852,
+   "updates": 1,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "addyosmani/agent-skills",
+   "skill": "code-review-and-quality",
+   "installs": 113569,
+   "updates": 7,
+   "last30": 2,
+   "held": 1,
+   "rules": {
+    "package": 1
+   }
+  },
+  {
+   "source": "wshobson/agents",
+   "skill": "typescript-advanced-types",
+   "installs": 111284,
+   "updates": 2,
+   "last30": 2,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "stripe/ai",
+   "skill": "stripe-best-practices",
+   "installs": 111209,
+   "updates": 27,
+   "last30": 10,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "browser-act/skills",
+   "skill": "browser-act",
+   "installs": 108790,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "obsidianmd/obsidian-skills",
+   "skill": "obsidian-markdown",
+   "installs": 108404,
+   "updates": 1,
+   "last30": 1,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "firecrawl/cli",
+   "skill": "firecrawl",
+   "installs": 106656,
+   "updates": 8,
+   "last30": 3,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "typesafe-ai/skills",
+   "skill": "typesafe-ai",
+   "installs": 105650,
+   "updates": 1,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "browser-use/browser-use",
+   "skill": "browser-use",
+   "installs": 102095,
+   "updates": 9,
+   "last30": 3,
+   "held": 1,
+   "rules": {
+    "address": 1
+   }
+  },
+  {
+   "source": "herdrdev/herdr",
+   "skill": "herdr",
+   "installs": 101183,
+   "updates": 2,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "vercel/turborepo",
+   "skill": "turborepo",
+   "installs": 100596,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "agentix-cloud/skills",
+   "skill": "agentix-ceo",
+   "installs": 93595,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "googleworkspace/cli",
+   "skill": "gws-gmail",
+   "installs": 92226,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "mvanhorn/last30days-skill",
+   "skill": "last30days",
+   "installs": 86195,
+   "updates": 519,
+   "last30": 198,
+   "held": 452,
+   "rules": {
+    "code": 452
+   }
+  },
+  {
+   "source": "expo/skills",
+   "skill": "expo-dev-client",
+   "installs": 85526,
+   "updates": 10,
+   "last30": 0,
+   "held": 3,
+   "rules": {
+    "package": 3
+   }
+  },
+  {
+   "source": "amplitude/mcp-marketplace",
+   "skill": "add-analytics-instrumentation",
+   "installs": 85474,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "addyosmani/web-quality-skills",
+   "skill": "accessibility",
+   "installs": 85369,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "squirrelscan/skills",
+   "skill": "audit-website",
+   "installs": 82864,
+   "updates": 18,
+   "last30": 2,
+   "held": 2,
+   "rules": {
+    "pipe": 1,
+    "address": 1,
+    "package": 1
+   }
+  },
+  {
+   "source": "jakubkrehel/make-interfaces-feel-better",
+   "skill": "make-interfaces-feel-better",
+   "installs": 82834,
+   "updates": 1,
+   "last30": 1,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "nexscope-ai/amazon-skills",
+   "skill": "amazon-product-research",
+   "installs": 78745,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "iannuttall/seo",
+   "skill": "seo",
+   "installs": 77010,
+   "updates": 3,
+   "last30": 3,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "google-labs-code/stitch-skills",
+   "skill": "design-md",
+   "installs": 75460,
+   "updates": 4,
+   "last30": 4,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "vercel/ai",
+   "skill": "ai-sdk",
+   "installs": 74714,
+   "updates": 4,
+   "last30": 4,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "degausai/wonda",
+   "skill": "wonda-cli",
+   "installs": 74605,
+   "error": "fatal: repository 'https://github.com/degausai/wonda/' not found"
+  },
+  {
+   "source": "tencent/wechatreading",
+   "skill": "weread-skills",
+   "installs": 72673,
+   "updates": 6,
+   "last30": 3,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "insforge/insforge-skills",
+   "skill": "insforge",
+   "installs": 70346,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "momentic-ai/skills",
+   "skill": "momentic-test",
+   "installs": 68600,
+   "updates": 11,
+   "last30": 4,
+   "held": 1,
+   "rules": {
+    "package": 1
+   }
+  },
+  {
+   "source": "op7418/humanizer-zh",
+   "skill": "humanizer-zh",
+   "installs": 66026,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "jakubkrehel/skills",
+   "skill": "better-ui",
+   "installs": 65221,
+   "updates": 6,
+   "last30": 1,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "msmps/opentui-skill",
+   "skill": "opentui",
+   "installs": 64808,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "firecrawl/skills",
+   "skill": "firecrawl-build-scrape",
+   "installs": 64797,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "anthropics/claude-code",
+   "skill": "frontend-design",
+   "installs": 63898,
+   "missing": true
+  },
+  {
+   "source": "nexscope-ai/ecommerce-skills",
+   "skill": "cross-border-ecommerce",
+   "installs": 63701,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "clerk/skills",
+   "skill": "clerk-setup",
+   "installs": 63458,
+   "updates": 14,
+   "last30": 5,
+   "held": 1,
+   "rules": {
+    "package": 1
+   }
+  },
+  {
+   "source": "resciencelab/opc-skills",
+   "skill": "seo-geo",
+   "installs": 62584,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "genkit-ai/skills",
+   "skill": "developing-genkit-js",
+   "installs": 62479,
+   "updates": 7,
+   "last30": 2,
+   "held": 1,
+   "rules": {
+    "package": 1
+   }
+  },
+  {
+   "source": "superagent-ai/skills",
+   "skill": "skill-security",
+   "installs": 59766,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "useosint/skills",
+   "skill": "is-this-photo-real",
+   "installs": 58416,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "alchaincyf/huashu-design",
+   "skill": "huashu-design",
+   "installs": 58197,
+   "updates": 55,
+   "last30": 16,
+   "held": 38,
+   "rules": {
+    "code": 38,
+    "permission": 1,
+    "package": 1
+   }
+  },
+  {
+   "source": "binance/binance-skills-hub",
+   "skill": "binance-agentic-wallet",
+   "installs": 58009,
+   "updates": 6,
+   "last30": 2,
+   "held": 1,
+   "rules": {
+    "code": 1
+   }
+  },
+  {
+   "source": "nozomio-labs/nia-skill",
+   "skill": "nia",
+   "installs": 56445,
+   "missing": true
+  },
+  {
+   "source": "angular/skills",
+   "skill": "angular-developer",
+   "installs": 56273,
+   "updates": 17,
+   "last30": 5,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "cursor/plugins",
+   "skill": "unslop",
+   "installs": 55657,
+   "updates": 3,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "multica-ai/andrej-karpathy-skills",
+   "skill": "karpathy-guidelines",
+   "installs": 55309,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "cloudai-x/threejs-skills",
+   "skill": "threejs-animation",
+   "installs": 55287,
+   "updates": 3,
+   "last30": 2,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "antfu/skills",
+   "skill": "vitest",
+   "installs": 53572,
+   "updates": 1,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "othmanadi/planning-with-files",
+   "skill": "planning-with-files",
+   "installs": 52839,
+   "updates": 143,
+   "last30": 88,
+   "held": 95,
+   "rules": {
+    "code": 94,
+    "hook": 2
+   }
+  },
+  {
+   "source": "cathrynlavery/diagram-design",
+   "skill": "diagram-design",
+   "installs": 51965,
+   "updates": 143,
+   "last30": 41,
+   "held": 85,
+   "rules": {
+    "code": 85
+   }
+  },
+  {
+   "source": "flutter/agent-plugins",
+   "skill": "flutter-apply-architecture-best-practices",
+   "installs": 51909,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "github/awesome-copilot",
+   "skill": "git-commit",
+   "installs": 50846,
+   "updates": 2,
+   "last30": 0,
+   "held": 1,
+   "rules": {
+    "permission": 1
+   }
+  },
+  {
+   "source": "axelfreeman/marketing-mindset",
+   "skill": "marketing-mindset",
+   "installs": 50138,
+   "error": "fatal: repository 'https://github.com/axelfreeman/marketing-mindset/' not found"
+  },
+  {
+   "source": "samber/cc-skills-golang",
+   "skill": "golang-code-style",
+   "installs": 49841,
+   "updates": 0,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "vuejs-ai/skills",
+   "skill": "vue-best-practices",
+   "installs": 49422,
+   "updates": 3,
+   "last30": 0,
+   "held": 0,
+   "rules": {}
+  },
+  {
+   "source": "limrun-inc/skills",
+   "skill": "limrun-ios-simulator",
+   "installs": 49345,
+   "updates": 42,
+   "last30": 16,
+   "held": 0,
+   "rules": {}
+  }
+ ]
+}
