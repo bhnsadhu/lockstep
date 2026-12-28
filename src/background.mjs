@@ -8,7 +8,7 @@ import { loadState, saveState, withLock } from './state.mjs';
 
 const DAY = 24 * 60 * 60_000;
 const REMIND = 4 * DAY;
-const SETTLE = 1500;
+const SETTLE = 5000;
 const OWN_REPO = 'https://github.com/bhnsadhu/lockstep';
 
 export const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -59,8 +59,9 @@ export async function inBackground({ user = homedir(), home = lockstepHome(user)
       // Offline. Tomorrow will do.
     }
     saveState(home, state);
-    // Claude Code takes a moment to notice changed files. Announcing an update
-    // before that would send the agent back to the old text.
+    // Claude Code keeps skills in memory and takes up to four seconds to notice
+    // that a file changed. Telling the agent to load a skill again before that
+    // would hand it the old text.
     if (news.some(({ kind }) => kind === 'updated')) await new Promise(resolve => setTimeout(resolve, SETTLE));
     tell(home, news);
     return results;

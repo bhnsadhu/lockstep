@@ -16,6 +16,7 @@
   "repository": "github:bhnsadhu/lockstep",
   "homepage": "https://lockstep.bhanusadhu.com",
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "live": "node --test test/live.mjs"
   }
 }
